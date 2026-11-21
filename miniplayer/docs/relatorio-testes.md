@@ -1,0 +1,175 @@
+# Relatório de Testes
+
+**Projeto:** MiniPlayer
+**Disciplina:** Algoritmos e Estruturas de Dados I
+
+**Integrantes:**
+
+- Luiza dos Santos Costa
+- Rafaelly Barreto dos Anjos
+
+## 1. Objetivo
+
+Registrar os testes realizados nas missões M01 a M04 do projeto MiniPlayer, verificando o cumprimento dos contratos dos TADs, a manutenção das invariantes da Lista Simplesmente Encadeada (LSE) e o gerenciamento correto da memória.
+
+Os testes utilizam asserções (`assert`) para comparar os resultados obtidos com os resultados esperados, contemplando situações normais e casos-limite.
+
+## 2. Tabela de testes
+
+| ID  | Missão | Função/contrato                    | Entrada/cenário                       | Resultado esperado                          | Resultado obtido                           | Status   |
+| --- | ------ | ---------------------------------- | ------------------------------------- | ------------------------------------------- | ------------------------------------------ | -------- |
+| T01 | M01    | `musica_criar`                     | Dados válidos de uma música           | Ponteiro não nulo e campos corretos         | `test_musica: OK`                          | Aprovado |
+| T02 | M01    | `musica_destruir`                  | Destruição de música criada           | Liberação da estrutura                      | `test_musica: OK`                          | Aprovado |
+| T03 | M02    | `lse_criar`                        | Criação de lista vazia                | Lista válida, tamanho zero e início nulo    | Contrato M02 aprovado                      | Aprovado |
+| T04 | M02    | `lse_tamanho`                      | Lista vazia                           | Retornar `0`                                | Contrato M02 aprovado                      | Aprovado |
+| T05 | M02    | `lse_primeiro`                     | Lista vazia                           | Retornar `NULL`                             | Contrato M02 aprovado                      | Aprovado |
+| T06 | M02    | `lse_destruir`                     | Lista vazia sem callback              | Liberar a estrutura da lista                | Contrato M02 aprovado                      | Aprovado |
+| T07 | M03    | `lse_inserir_inicio`               | Inserção de três inteiros             | Retornar `1` e atualizar o tamanho          | Ordem e tamanho conferidos pelas asserções | Aprovado |
+| T08 | M03    | `lse_percorrer`                    | Percurso após inserções               | Visitar todos os nós na ordem correta       | Três visitas verificadas                   | Aprovado |
+| T09 | M03    | `lse_tamanho`                      | Lista nula                            | Retornar `0`                                | Retorno esperado verificado                | Aprovado |
+| T10 | M03    | `lse_percorrer`                    | Lista ou callback nulo                | Não realizar visitas                        | Comportamento verificado                   | Aprovado |
+| T11 | M03    | `lse_inserir_inicio`               | Registros de músicas e carga `NULL`   | Armazenar três nós corretamente             | Três nós contabilizados                    | Aprovado |
+| T12 | M03    | `lse_destruir`                     | Quatro inteiros alocados com `malloc` | Executar quatro chamadas ao destrutor       | Contador igual a `4`                       | Aprovado |
+| T13 | M03    | `lse_inserir_inicio`               | Lista `NULL`                          | Retornar `0`                                | Retorno esperado verificado                | Aprovado |
+| T14 | M04    | `lse_inserir_fim`                  | Inserção de `10`, `20` e `30`         | Preservar ordem e tamanho                   | Ordem e tamanho conferidos                 | Aprovado |
+| T15 | M04    | `lse_buscar`                       | Busca no início, meio e fim           | Retornar a carga correspondente             | Ponteiros esperados verificados            | Aprovado |
+| T16 | M04    | `lse_buscar`                       | Chave inexistente (`99`)              | Retornar `NULL`                             | Retorno esperado verificado                | Aprovado |
+| T17 | M04    | `lse_remover`                      | Remoção do meio, fim e início         | Remover o nó correto e ajustar ligações     | Ordem e tamanho conferidos                 | Aprovado |
+| T18 | M04    | `lse_remover`                      | Remoção do único elemento             | Lista voltar ao estado vazio                | Tamanho zero verificado                    | Aprovado |
+| T19 | M04    | `lse_inserir_fim`                  | Reinserção após esvaziamento          | Lista voltar a conter um elemento           | Tamanho e ordem conferidos                 | Aprovado |
+| T20 | M04    | `lse_remover`                      | Dois elementos com valor `5`          | Remover somente a primeira ocorrência       | Retorno de `&a` verificado                 | Aprovado |
+| T21 | M04    | `lse_remover_inicio`               | Remoções sucessivas                   | Retornar cargas na ordem e ajustar tamanho  | Retornos e tamanhos conferidos             | Aprovado |
+| T22 | M04    | `lse_buscar`                       | Música com identificador `22`         | Retornar a música correspondente            | Ponteiro de `b` verificado                 | Aprovado |
+| T23 | M04    | `lse_remover`                      | Música com identificador `22`         | Remover a música correspondente             | Ponteiro de `b` retornado                  | Aprovado |
+| T24 | M04    | Operações com argumentos inválidos | Lista ou comparador `NULL`            | Retornar `0` ou `NULL`, conforme o contrato | Retornos esperados verificados             | Aprovado |
+
+## 3. Casos-limite
+
+### 3.1. Estrutura vazia
+
+Foram considerados os comportamentos da lista quando não possui elementos.
+
+**Cenários:**
+
+- Criação da lista com tamanho zero.
+- Consulta ao primeiro elemento.
+- Percurso sem elementos.
+- Busca por chave inexistente.
+- Remoção no início de lista vazia.
+- Destruição de lista vazia.
+
+**Resultado esperado:** As operações devem respeitar os contratos, retornando `0` ou `NULL` quando aplicável, sem modificar indevidamente a estrutura.
+
+**Resultado obtido:** Comportamento conforme os testes das missões M02, M03 e M04.
+
+**Status:** Aprovado.
+
+### 3.2. Estrutura com um elemento
+
+Foi considerado o comportamento da lista contendo apenas um nó.
+
+**Cenários:**
+
+- Inserção do primeiro elemento.
+- Consulta ao tamanho e à primeira carga.
+- Remoção do único elemento.
+- Reinserção após esvaziamento.
+
+**Resultado esperado:** Após a inserção, a lista deve conter um nó. Após a remoção, deve retornar ao estado vazio, com `inicio == NULL` e `tamanho == 0`.
+
+**Resultado obtido:** Tamanho e percurso conferidos pelos testes incrementais.
+
+**Status:** Aprovado.
+
+### 3.3. Chave inexistente
+
+Foi considerada a busca e a remoção de uma chave que não corresponde a nenhuma carga armazenada.
+
+**Cenários:**
+
+- Busca pelo valor `99`.
+- Remoção de chave inexistente.
+- Busca em lista vazia.
+
+**Resultado esperado:** Retorno `NULL`, sem alteração no tamanho ou no encadeamento.
+
+**Resultado obtido:** Retornos verificados pelas asserções da M04.
+
+**Status:** Aprovado.
+
+###
+
+### 4.1. Gerenciamento de memória
+
+A implementação utiliza alocação dinâmica por meio de `malloc` e liberação por meio de `free`.
+
+A estrutura da lista e seus nós são gerenciados pelo módulo `lse`.
+
+As cargas armazenadas são recebidas por ponteiros genéricos (`void *`), sem cópia dos dados.
+
+As operações `lse_remover` e `lse_remover_inicio` liberam apenas o nó removido e retornam o ponteiro para a carga.
+
+A função `lse_destruir` libera os nós e a estrutura de controle. Quando recebe um callback destrutor, também permite liberar as cargas armazenadas.
+
+### 4.2. Testes de destruição
+
+Na M03, foram alocados quatro inteiros dinamicamente e inseridos na lista.
+
+Durante a destruição, o callback `destruir_int` foi utilizado para liberar as cargas e incrementar um contador.
+
+O teste verifica:
+
+`assert(destruidas == 4);`
+
+Esse cenário confirma a quantidade esperada de chamadas ao callback destrutor.
+
+Nos testes com variáveis locais, foi utilizada a destruição sem callback, evitando a liberação de memória que não foi alocada dinamicamente.
+
+### 4.3. Comandos de compilação e testes
+
+Os comandos de teste do projeto são executados no terminal, a partir da raiz do repositório.
+
+**Teste geral:**
+
+```bash
+make test
+```
+
+**Teste incremental M02:**
+
+```bash
+make -f missoes/M02/Makefile.incremental test_m02
+```
+
+**Teste incremental M03:**
+
+```bash
+make -f missoes/M03/Makefile.incremental test_m03
+```
+
+**Teste incremental M04:**
+
+```bash
+make -f missoes/M04/Makefile.incremental test_m04
+```
+
+### 4.4. Ferramentas utilizadas
+
+- Linguagem C.
+- Compilador C, por meio do processo de compilação definido nos Makefiles.
+- Make para automatização da compilação e execução dos testes.
+- Biblioteca `<assert.h>` para verificação dos resultados.
+- Biblioteca `<stdlib.h>` para gerenciamento de memória dinâmica.
+- Biblioteca `<stdio.h>` para exibição das mensagens dos testes.
+
+### 4.5. Problemas corrigidos
+
+Durante o desenvolvimento incremental, foram considerados os seguintes cuidados de implementação:
+
+- Inicialização correta da lista vazia.
+- Preservação dos ponteiros durante as inserções.
+- Atualização do tamanho após inserções e remoções.
+- Tratamento de listas e callbacks nulos.
+- Preservação da ordem dos elementos.
+- Ajuste do encadeamento após remoções em diferentes posições.
+- Separação entre a liberação dos nós e das cargas.

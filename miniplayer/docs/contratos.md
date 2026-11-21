@@ -1,0 +1,615 @@
+# Contratos dos TADs
+Para **cada função**, preencher:
+- Nome e assinatura:
+- Pré-condições:
+- Pós-condições:
+- Valor de retorno em sucesso/falha:
+- Quem aloca/libera a memória:
+- Invariantes preservadas:
+- Testes associados:
+
+## Invariantes da LSE
+- `tamanho >= 0`.
+- `tamanho == 0` se e somente se `inicio == NULL`.
+- Há exatamente `tamanho` nós alcançáveis a partir de `inicio`.
+- O último nó aponta para `NULL` e não há ciclos.
+# Contratos dos TADs
+
+## 1. Objetivo
+
+Este documento apresenta os contratos das funções dos Tipos Abstratos de Dados (TADs) utilizados nas missões M01 a M04 do projeto MiniPlayer.
+
+Cada contrato especifica as pré-condições, pós-condições, valores de retorno, responsabilidades de memória, invariantes preservadas e testes associados.
+
+Os contratos permitem estabelecer o comportamento esperado de cada operação, garantindo a consistência das estruturas e a separação das responsabilidades entre os módulos.
+
+## 2. Invariantes da LSE
+
+A Lista Simplesmente Encadeada (LSE) deve preservar as seguintes invariantes:
+
+- `tamanho >= 0`.
+- `tamanho == 0` se, e somente se, `inicio == NULL`.
+- Há exatamente `tamanho` nós alcançáveis a partir de `inicio`.
+- O último nó aponta para `NULL` e não há ciclos.
+
+Essas propriedades devem permanecer válidas após todas as operações que modificam a lista.
+
+A estrutura interna `t_elem` permanece definida exclusivamente no arquivo `lse.c`, preservando o encapsulamento do TAD.
+
+## 3. M01 — TAD Música
+
+### 3.1. Função `musica_criar`
+
+**Nome e assinatura:**
+
+```c
+t_musica *musica_criar(int id, const char *titulo,
+                       const char *artista, int duracao);
+```
+
+**Pré-condições:**
+
+- Os parâmetros `titulo` e `artista` devem apontar para strings válidas.
+- Os dados informados devem ser compatíveis com os campos da estrutura `t_musica`.
+- Deve existir memória disponível para a alocação da estrutura.
+
+**Pós-condições:**
+
+- Uma nova estrutura de música é alocada e inicializada.
+- Os campos `id`, `titulo`, `artista` e `duracao` recebem os valores informados.
+- Os textos são armazenados respeitando a capacidade dos vetores da estrutura.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna um ponteiro válido para a música criada.
+- Falha: retorna `NULL` quando a criação não pode ser concluída.
+
+**Quem aloca/libera a memória:**
+
+- A função `musica_criar` aloca dinamicamente a memória da música.
+- O chamador assume a responsabilidade pela estrutura criada.
+- A liberação deve ser realizada posteriormente por `musica_destruir`.
+
+**Invariantes preservadas:**
+
+- A estrutura criada possui seus campos inicializados.
+- Os textos permanecem dentro dos limites de armazenamento.
+- A operação não altera a estrutura da LSE.
+
+**Testes associados:**
+
+- M01 — Teste de criação de música.
+- M01 — Verificação dos campos inicializados.
+- M01 — Teste de gerenciamento de memória.
+- Arquivo `tests/test_musica.c`.
+
+### 3.2. Função `musica_destruir`
+
+**Nome e assinatura:**
+
+```c
+void musica_destruir(void *carga);
+```
+
+**Pré-condições:**
+
+- O parâmetro deve ser `NULL` ou apontar para uma estrutura de música alocada dinamicamente e ainda não liberada.
+
+**Pós-condições:**
+
+- A memória pertencente à estrutura da música é liberada.
+- A estrutura deixa de estar disponível para utilização.
+
+**Valor de retorno em sucesso/falha:**
+
+- A função não possui valor de retorno (`void`).
+
+**Quem aloca/libera a memória:**
+
+- A função `musica_destruir` libera a memória da música.
+- O chamador não deve acessar a estrutura após sua liberação.
+
+**Invariantes preservadas:**
+
+- A operação não modifica o encadeamento da LSE.
+- O gerenciamento de memória permanece separado das operações da lista.
+
+**Testes associados:**
+
+- M01 — Teste de destruição de música.
+- M01 — Verificação do ciclo de vida da estrutura.
+- Arquivo `tests/test_musica.c`.
+
+## 4. M02 — Criação da Lista Simplesmente Encadeada
+
+### 4.1. Função `lse_criar`
+
+**Nome e assinatura:**
+
+```c
+t_lse *lse_criar(void);
+```
+
+**Pré-condições:**
+
+- Nenhuma condição específica é exigida.
+- A alocação depende da disponibilidade de memória.
+
+**Pós-condições:**
+
+- Uma estrutura de controle da lista é criada.
+- O campo `inicio` é inicializado com `NULL`.
+- O campo `tamanho` é inicializado com `0`.
+- A lista encontra-se vazia.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna um ponteiro válido para a lista.
+- Falha: retorna `NULL` quando `malloc` não consegue alocar memória.
+
+**Quem aloca/libera a memória:**
+
+- `lse_criar` aloca a estrutura de controle utilizando `malloc`.
+- A memória deve ser liberada posteriormente por `lse_destruir`.
+
+**Invariantes preservadas:**
+
+- `tamanho >= 0`.
+- `tamanho == 0` e `inicio == NULL`.
+- A lista não possui nós.
+- Não existem ciclos.
+
+**Testes associados:**
+
+- M02 — Criação da lista vazia.
+- M02 — Verificação do tamanho inicial.
+- M02 — Verificação do primeiro elemento.
+- Teste incremental `test_m02`.
+
+## 5. M03 — Consultas, Inserção no Início, Percurso e Destruição
+
+### 5.1. Função `lse_tamanho`
+
+**Nome e assinatura:**
+
+```c
+int lse_tamanho(const t_lse *l);
+```
+
+**Pré-condições:**
+
+- O parâmetro pode apontar para uma lista válida ou ser `NULL`.
+
+**Pós-condições:**
+
+- A quantidade de elementos é consultada.
+- Nenhuma alteração é realizada na lista.
+
+**Valor de retorno em sucesso/falha:**
+
+- Lista válida: retorna a quantidade de nós armazenados.
+- Lista vazia: retorna `0`.
+- Lista `NULL`: retorna `0`.
+
+**Quem aloca/libera a memória:**
+
+- Não realiza alocação ou liberação de memória.
+
+**Invariantes preservadas:**
+
+- Todas as invariantes da LSE permanecem inalteradas.
+- O tamanho e os encadeamentos não são modificados.
+
+**Testes associados:**
+
+- M02 — Consulta do tamanho da lista vazia.
+- M03 — Verificação do tamanho após inserções.
+- M03 — Consulta com lista `NULL`.
+- M04 — Verificação do tamanho após inserções e remoções.
+
+### 5.2. Função `lse_primeiro`
+
+**Nome e assinatura:**
+
+```c
+void *lse_primeiro(const t_lse *l);
+```
+
+**Pré-condições:**
+
+- O parâmetro pode apontar para uma lista válida ou ser `NULL`.
+
+**Pós-condições:**
+
+- A carga do primeiro nó é consultada.
+- A estrutura da lista permanece inalterada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Lista não vazia: retorna o ponteiro armazenado no primeiro nó.
+- Lista vazia ou `NULL`: retorna `NULL`.
+- Caso a carga do primeiro nó seja `NULL`, o retorno também será `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- Não realiza alocação ou liberação.
+- A carga permanece sob responsabilidade do chamador.
+
+**Invariantes preservadas:**
+
+- O campo `inicio` não é modificado.
+- O tamanho permanece inalterado.
+- Os encadeamentos são preservados.
+
+**Testes associados:**
+
+- M02 — Consulta do primeiro elemento da lista vazia.
+- M03 — Verificação do primeiro elemento após inserções.
+- M03 — Verificação da lista vazia.
+
+### 5.3. Função `lse_inserir_inicio`
+
+**Nome e assinatura:**
+
+```c
+int lse_inserir_inicio(t_lse *l, void *c);
+```
+
+**Pré-condições:**
+
+- A lista deve ser válida.
+- A carga pode ser `NULL`.
+- Deve existir memória disponível para a criação do novo nó.
+
+**Pós-condições:**
+
+- Um novo nó é inserido no início da lista.
+- O novo nó passa a apontar para o antigo primeiro elemento.
+- O campo `inicio` passa a apontar para o novo nó.
+- O tamanho da lista aumenta em uma unidade.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1`.
+- Falha: retorna `0` quando a lista é `NULL` ou quando a alocação falha.
+
+**Quem aloca/libera a memória:**
+
+- A função aloca um novo nó utilizando `malloc`.
+- A carga não é copiada nem alocada pela função.
+- O nó será liberado por uma operação de remoção ou destruição.
+- A responsabilidade pela carga permanece com o chamador.
+
+**Invariantes preservadas:**
+
+- `tamanho >= 0`.
+- O tamanho corresponde à quantidade de nós.
+- O último nó continua apontando para `NULL`.
+- A lista permanece sem ciclos.
+
+**Testes associados:**
+
+- M03 — Inserção em lista vazia.
+- M03 — Inserções sucessivas.
+- M03 — Verificação da ordem inversa de inserção.
+- M03 — Inserção de diferentes tipos de carga.
+- M03 — Inserção de carga `NULL`.
+- M03 — Inserção com lista `NULL`.
+
+### 5.4. Função `lse_percorrer`
+
+**Nome e assinatura:**
+
+```c
+void lse_percorrer(const t_lse *l, t_lse_visitar visitar);
+```
+
+**Pré-condições:**
+
+- A lista pode ser válida ou `NULL`.
+- O callback `visitar` pode ser válido ou `NULL`.
+- Quando fornecido, o callback deve ser compatível com as cargas armazenadas.
+
+**Pós-condições:**
+
+- Cada nó da lista é visitado uma vez, seguindo a ordem do encadeamento.
+- O callback recebe a carga de cada nó.
+- Caso a lista ou o callback seja `NULL`, nenhuma visita é realizada.
+
+**Valor de retorno em sucesso/falha:**
+
+- A função não possui valor de retorno (`void`).
+
+**Quem aloca/libera a memória:**
+
+- A função não aloca nem libera memória.
+- O callback não deve alterar o encadeamento da lista durante o percurso.
+
+**Invariantes preservadas:**
+
+- O tamanho permanece inalterado.
+- O ponteiro `inicio` permanece inalterado.
+- A ordem dos nós é preservada.
+- A lista continua sem ciclos.
+
+**Testes associados:**
+
+- M03 — Percurso de lista vazia.
+- M03 — Verificação da ordem dos elementos.
+- M03 — Contagem de visitas.
+- M03 — Percurso com callback `NULL`.
+- M03 — Percurso com lista `NULL`.
+- M03 — Percurso de cargas genéricas.
+- M04 — Verificação da ordem após inserções e remoções.
+
+### 5.5. Função `lse_destruir`
+
+**Nome e assinatura:**
+
+```c
+void lse_destruir(t_lse *l, void (*destruir)(void *));
+```
+
+**Pré-condições:**
+
+- A lista pode ser válida ou `NULL`.
+- O callback destrutor pode ser fornecido ou ser `NULL`.
+- Quando fornecido, deve ser apropriado para as cargas armazenadas.
+
+**Pós-condições:**
+
+- Todos os nós da lista são liberados.
+- A estrutura de controle da lista é liberada.
+- Quando o callback é fornecido, ele é chamado para cada carga antes da liberação do respectivo nó.
+- A lista deixa de existir após sua destruição.
+
+**Valor de retorno em sucesso/falha:**
+
+- A função não possui valor de retorno (`void`).
+- Caso a lista seja `NULL`, a função encerra sem realizar operações.
+
+**Quem aloca/libera a memória:**
+
+- A função libera todos os nós utilizando `free`.
+- A função libera a estrutura de controle da lista.
+- As cargas são liberadas somente por meio do callback fornecido.
+- Quando o callback é `NULL`, as cargas não são liberadas pela lista.
+
+**Invariantes preservadas:**
+
+- Durante a destruição, o próximo nó é identificado antes da liberação do nó atual.
+- Após a destruição, a lista deixa de existir e não deve mais ser acessada.
+
+**Testes associados:**
+
+- M02 — Destruição da lista vazia.
+- M03 — Destruição de lista com elementos.
+- M03 — Destruição sem callback.
+- M03 — Destruição com callback.
+- M03 — Verificação de quatro chamadas ao destrutor.
+- M04 — Destruição após inserções e remoções.
+
+## 6. M04 — Inserção no Fim, Busca e Remoção
+
+### 6.1. Função `lse_inserir_fim`
+
+**Nome e assinatura:**
+
+```c
+int lse_inserir_fim(t_lse *l, void *c);
+```
+
+**Pré-condições:**
+
+- A lista deve ser válida.
+- Deve existir memória disponível para o novo nó.
+- A carga pode ser `NULL`.
+
+**Pós-condições:**
+
+- Um novo nó é inserido no final da lista.
+- O novo nó aponta para `NULL`.
+- Os elementos anteriores mantêm sua ordem.
+- O tamanho aumenta em uma unidade.
+- Se a lista estiver vazia, o novo nó passa a ser o primeiro.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1`.
+- Falha: retorna `0` quando a lista é `NULL` ou a alocação falha.
+
+**Quem aloca/libera a memória:**
+
+- A função aloca um novo nó com `malloc`.
+- A carga é armazenada por referência, sem cópia.
+- O nó será liberado por remoção ou destruição.
+- O chamador permanece responsável pela carga.
+
+**Invariantes preservadas:**
+
+- O tamanho corresponde à quantidade de nós.
+- O último nó aponta para `NULL`.
+- A lista permanece sem ciclos.
+- A ordem dos elementos anteriores é preservada.
+
+**Testes associados:**
+
+- M04 — Inserção no fim de lista vazia.
+- M04 — Inserções sucessivas no fim.
+- M04 — Verificação da ordem dos elementos.
+- M04 — Inserção com lista `NULL`.
+- M04 — Reinserção após remoções.
+
+### 6.2. Função `lse_buscar`
+
+**Nome e assinatura:**
+
+```c
+void *lse_buscar(const t_lse *l, const void *ch,
+                 t_comparador cmp);
+```
+
+**Pré-condições:**
+
+- A lista pode ser válida ou `NULL`.
+- O comparador deve ser válido para que a busca seja realizada.
+- A chave deve ser compatível com a função comparadora.
+- As cargas examinadas devem ser compatíveis com o comparador.
+
+**Pós-condições:**
+
+- A lista é percorrida até encontrar a primeira carga correspondente à chave.
+- A correspondência ocorre quando o comparador retorna `0`.
+- A lista permanece inalterada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna o ponteiro para a primeira carga correspondente.
+- Chave inexistente: retorna `NULL`.
+- Lista ou comparador `NULL`: retorna `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- Não realiza alocação nem liberação de memória.
+- A carga encontrada permanece pertencendo ao chamador.
+
+**Invariantes preservadas:**
+
+- O tamanho permanece inalterado.
+- Nenhum nó é inserido ou removido.
+- O encadeamento e a ordem dos elementos são preservados.
+
+**Testes associados:**
+
+- M04 — Busca do primeiro elemento.
+- M04 — Busca de elemento intermediário.
+- M04 — Busca do último elemento.
+- M04 — Busca de chave inexistente.
+- M04 — Busca em lista vazia.
+- M04 — Busca de música por identificador.
+- M04 — Busca com lista `NULL`.
+
+### 6.3. Função `lse_remover`
+
+**Nome e assinatura:**
+
+```c
+void *lse_remover(t_lse *l, const void *ch,
+                  t_comparador cmp);
+```
+
+**Pré-condições:**
+
+- A lista pode ser válida ou `NULL`.
+- O comparador deve ser válido para realizar a remoção.
+- A chave e as cargas examinadas devem ser compatíveis com o comparador.
+
+**Pós-condições:**
+
+- A primeira ocorrência correspondente à chave é removida.
+- Os ponteiros são ajustados para manter o encadeamento.
+- O tamanho diminui em uma unidade quando ocorre remoção.
+- Caso a chave não seja encontrada, a lista permanece inalterada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna a carga do nó removido.
+- Chave inexistente: retorna `NULL`.
+- Lista ou comparador `NULL`: retorna `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- A função libera somente o nó removido.
+- A carga não é liberada.
+- O chamador recebe o ponteiro da carga e permanece responsável por sua memória.
+
+**Invariantes preservadas:**
+
+- O tamanho corresponde à quantidade de nós restantes.
+- O último nó continua apontando para `NULL`.
+- A lista permanece sem ciclos.
+- A ordem relativa dos elementos restantes é preservada.
+- Quando o último elemento é removido, `inicio` passa a ser `NULL` e `tamanho` passa a ser `0`.
+
+**Testes associados:**
+
+- M04 — Remoção de elemento intermediário.
+- M04 — Remoção do último elemento.
+- M04 — Remoção do primeiro elemento.
+- M04 — Remoção do único elemento.
+- M04 — Remoção de chave inexistente.
+- M04 — Remoção com elementos duplicados.
+- M04 — Remoção de música por identificador.
+- M04 — Remoção com lista ou comparador `NULL`.
+
+### 6.4. Função `lse_remover_inicio`
+
+**Nome e assinatura:**
+
+```c
+void *lse_remover_inicio(t_lse *l);
+```
+
+**Pré-condições:**
+
+- A lista pode ser válida ou `NULL`.
+
+**Pós-condições:**
+
+- Quando a lista contém elementos, o primeiro nó é removido.
+- O campo `inicio` passa a apontar para o próximo nó.
+- O tamanho diminui em uma unidade.
+- Quando a lista está vazia, nenhuma alteração é realizada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna a carga do primeiro nó removido.
+- Lista vazia ou `NULL`: retorna `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- A função libera somente o primeiro nó.
+- A carga não é liberada.
+- O chamador permanece responsável pela carga retornada.
+
+**Invariantes preservadas:**
+
+- `tamanho >= 0`.
+- O tamanho corresponde à quantidade de nós restantes.
+- O último nó continua apontando para `NULL`.
+- A lista permanece sem ciclos.
+- Ao remover o único elemento, `inicio == NULL` e `tamanho == 0`.
+
+**Testes associados:**
+
+- M04 — Remoção no início de lista vazia.
+- M04 — Remoções sucessivas.
+- M04 — Verificação da ordem das cargas retornadas.
+- M04 — Remoção do último elemento.
+- M04 — Remoção com lista `NULL`.
+
+## 7. Considerações sobre gerenciamento de memória
+
+A implementação da LSE utiliza alocação dinâmica para a estrutura de controle e para os nós.
+
+As funções de inserção alocam novos nós, enquanto as funções de remoção liberam somente os nós retirados da lista.
+
+A função `lse_destruir` libera os nós restantes e a estrutura de controle. A liberação das cargas depende do callback fornecido pelo chamador.
+
+Como a lista utiliza ponteiros genéricos, ela não possui conhecimento sobre o tipo ou a origem da memória de cada carga.
+
+Essa organização permite reutilizar a LSE com diferentes tipos de dados e mantém explícita a responsabilidade pelo gerenciamento de memória.
+
+## 8. Relação entre contratos e testes
+
+Os testes incrementais verificam os comportamentos estabelecidos pelos contratos das funções.
+
+Na M01, são avaliadas a criação e a destruição das músicas.
+
+Na M02, são verificadas a criação e as consultas da lista vazia.
+
+Na M03, são avaliados o encadeamento no início, o percurso, as cargas genéricas e a destruição com callback.
+
+Na M04, são avaliadas a inserção no fim, a busca por comparador, a remoção por chave e a remoção no início.
+
+Os contratos apresentados correspondem às operações implementadas e utilizadas nas missões M01 a M04.
