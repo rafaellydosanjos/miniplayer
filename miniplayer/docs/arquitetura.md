@@ -192,3 +192,38 @@ Os módulos `pilha` e `fila` estão previstos para utilizar a LSE como estrutura
 O módulo `miniplayer` representa a integração dos componentes para formar o sistema completo.
 
 Essa organização estabelece uma separação entre a representação das músicas, o armazenamento dos elementos e as regras de funcionamento do programa.
+
+## M07 — Histórico e navegação
+
+O controlador `t_player` é opaco: a definição de `struct player` fica em `src/player.c`. Ele guarda três campos privados: `atual` (referência emprestada a uma música, ou NULL), `historico` e `avanco` (duas instâncias independentes de `t_pilha`).
+
+O player usa só a interface pública de `pilha.h`. Nenhum nó nem lista interna é acessado.
+
+Exemplo de execução (pilhas da base para o topo):
+
+| Ação | Histórico | Atual | Avanço |
+|---|---|---|---|
+| Reproduzir A | — | A | — |
+| Reproduzir B | A | B | — |
+| Reproduzir C | A,B | C | — |
+| Anterior | A | B | C |
+| Anterior | — | A | C,B |
+| Avançar | A | B | C |
+| Reproduzir D | A,B | D | — |
+
+Propriedade da memória: as músicas pertencem a quem as criou (a biblioteca ou o teste). O player nunca as libera. `player_destruir` passa NULL como callback às duas pilhas, então só os nós são liberados.
+
+## M08 — Fila e otimização da LSE
+
+A fila é uma composição: `struct fila` guarda um `t_lse *lista` privado e delega a `lse_inserir_fim`, `lse_remover_inicio`, `lse_primeiro` e `lse_destruir`. Nenhum nó ou campo da lista é exposto.
+
+Antes da otimização, `lse_inserir_fim` tinha um laço `while (p->prox != NULL)` que visitava os nós até o último: O(n). Depois, a `struct lse` ganhou o campo privado `fim`, e a função executa um número fixo de instruções (`l->fim->prox = novo; l->fim = novo;`), sem laço: O(1). Testes funcionais não provam complexidade; a justificativa é a leitura do código.
+
+Invariantes da LSE: lista vazia tem `inicio == NULL`, `fim == NULL` e `tamanho == 0`; lista não vazia tem `inicio` e `fim` não nulos e `fim->prox == NULL`; com um nó, `inicio == fim`. Todas as operações que alteram a estrutura (criar, inserir início, fim e ordenado, remover início e por chave) foram revistas para manter `fim`.
+
+| Operação | Antes | Depois |
+|---|---|---|
+| Enfileirar | O(n) | O(1) |
+| Desenfileirar / frente | O(1) | O(1) |
+| Inserir ordenado / remover por chave (pior caso) | O(n) | O(n) |
+| Destruir | O(n) | O(n) |

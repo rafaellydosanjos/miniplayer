@@ -613,3 +613,28 @@ Na M03, são avaliados o encadeamento no início, o percurso, as cargas genéric
 Na M04, são avaliadas a inserção no fim, a busca por comparador, a remoção por chave e a remoção no início.
 
 Os contratos apresentados correspondem às operações implementadas e utilizadas nas missões M01 a M04.
+
+## M07 — Contratos do player
+
+- `player_criar()`: inicia sem música atual e com duas pilhas vazias. Devolve NULL em falha e libera o que já tiver sido alocado.
+- `player_reproduzir(p, m)`: devolve 1 no sucesso e 0 em erro. Rejeita `p` ou `m` NULL. Se `m` é a mesma referência da atual, é sucesso sem alteração (o avanço é preservado). Caso contrário, empilha a atual no histórico (a primeira reprodução não empilha NULL), seleciona `m` e esvazia o avanço.
+- `player_anterior(p)`: devolve 0 sem alteração se `p` é NULL, se não há música atual ou se o histórico está vazio. Senão, move a atual para o avanço, recupera o topo do histórico e devolve 1.
+- `player_avancar(p)`: operação simétrica, usando o avanço como origem e o histórico como destino.
+- `player_atual(p)`: devolve a referência atual, ou NULL se não houver música ou se `p` for NULL.
+- `player_destruir(p)`: libera as duas pilhas e o controlador, nunca as músicas. Aceita NULL.
+
+Falha de empilhamento: se empilhar falhar, o estado anterior fica intacto. Por isso a transferência consulta o topo antes de remover e só remove depois que a inserção deu certo.
+
+Invariantes: nunca há NULL nas pilhas; a mesma música pode aparecer em posições diferentes do histórico (reproduzir A, B, A deixa A e B no histórico).
+
+## M08 — Contratos da fila
+
+- `fila_criar()`: devolve NULL em falha e libera alocações parciais.
+- `fila_enfileirar(f, c)`: devolve 1 no sucesso e 0 em falha, preservando o estado. Rejeita `f` NULL.
+- `fila_desenfileirar(f)`: remove e devolve a carga da frente, sem liberá-la. Devolve NULL se a fila está vazia ou inválida.
+- `fila_frente(f)`: devolve a carga da frente sem remover. Devolve NULL se vazia ou inválida.
+- `fila_destruir(f, destruir_carga)`: aceita NULL. O callback opcional libera as cargas que ainda estiverem na fila.
+
+Ambiguidade conhecida: a LSE aceita carga NULL, mas NULL também indica fila vazia. Por isso os testes da fila usam só cargas não nulas.
+
+Contratos da LSE inalterados. Acrescentado apenas o invariante do ponteiro `fim`, descrito em arquitetura.md.

@@ -249,3 +249,17 @@ Essa estratégia permite remover elementos preservando a continuidade da lista e
 ### Próxima ação
 
 Consolidar a documentação das missões M01 a M04, revisar os contratos dos TADs, conferir as invariantes da lista e organizar os arquivos para entrega.
+
+## M07 — Diário de bordo
+
+- Data: 27/11/2026
+- Feito: `include/player.h` e `src/player.c`, com duas pilhas independentes e a música atual como referência emprestada. Teste próprio acrescentado ao `test_m07.c`.
+- Decisões: na transferência entre pilhas, empilhar vem antes de desempilhar, porque empilhar é a única operação que pode falhar. Reproduzir a mesma referência não altera nada e preserva o avanço.
+- Verificação: `test_m07` passou; M03 e M04 continuam passando (sem regressão).
+
+## M08 — Diário de bordo
+
+- Data: 30/11/2026
+- Etapa A: `src/fila.c` por composição com a LSE. `test_m08` passou com a LSE ainda sem ponteiro `fim` (enfileirar em O(n)).
+- Etapa B: campo privado `fim` na `struct lse`. Revisadas todas as operações que alteram a estrutura: criar, inserir início, inserir fim, inserir ordenado, remover início e remover por chave. Remover o último nó atualiza `fim`; remover o único nó zera `inicio` e `fim`.
+- Verificação: `test_m08` passou de novo após a otimização, e os testes das missões anteriores continuam passando.

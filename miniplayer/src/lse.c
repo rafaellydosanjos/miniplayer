@@ -8,10 +8,14 @@ typedef struct elem {
     struct elem *prox;
 } t_elem;
 
+/* Invariantes:
+   - vazia: inicio == NULL, fim == NULL, tamanho == 0
+   - nao vazia: inicio e fim nao nulos, fim->prox == NULL, nos == tamanho
+   - um no: inicio == fim */
 struct lse {
     t_elem *inicio;
+    t_elem *fim;      /* M08: ultimo no */
     int tamanho;
-    /* M08 (otimizacao opcional): t_elem *fim; */
 };
 
 /* ---------- M02 ---------- */
@@ -20,6 +24,7 @@ t_lse *lse_criar(void) {
     t_lse *l = malloc(sizeof(struct lse));
     if (l == NULL) return NULL;
     l->inicio = NULL;
+    l->fim = NULL;                 /* M08 */
     l->tamanho = 0;
     return l;
 }
@@ -42,6 +47,9 @@ int lse_inserir_inicio(t_lse *l, void *c) {
     if (novo == NULL) return 0;
     novo->carga = c;           /* carga NULL e permitida na M03 */
     novo->prox = l->inicio;
+    if (l->inicio == NULL) {   /* M08: lista vazia, o novo no tambem e o ultimo */
+        l->fim = novo;
+    }
     l->inicio = novo;
     l->tamanho++;
     return 1;
@@ -68,18 +76,19 @@ void lse_destruir(t_lse *l, void (*destruir)(void *)) {
 
 /* ---------- M04 ---------- */
 
+/* M08: agora O(1), sem percorrer a lista */
 int lse_inserir_fim(t_lse *l, void *c) {
     if (l == NULL) return 0;
     t_elem *novo = malloc(sizeof(t_elem));
     if (novo == NULL) return 0;
     novo->carga = c;
     novo->prox = NULL;
-    if (l->inicio == NULL) {
+    if (l->inicio == NULL) {   /* lista vazia: inicio == fim == novo */
         l->inicio = novo;
+        l->fim = novo;
     } else {
-        t_elem *p = l->inicio;
-        while (p->prox != NULL) p = p->prox;   /* O(n), sem ponteiro fim */
-        p->prox = novo;
+        l->fim->prox = novo;   /* liga direto ao ultimo */
+        l->fim = novo;
     }
     l->tamanho++;
     return 1;
@@ -90,6 +99,9 @@ void *lse_remover_inicio(t_lse *l) {
     t_elem *alvo = l->inicio;
     void *carga = alvo->carga;
     l->inicio = alvo->prox;
+    if (l->inicio == NULL) {   /* M08: removeu o unico no, lista vazia */
+        l->fim = NULL;
+    }
     free(alvo);                /* libera so o no, nunca a carga */
     l->tamanho--;
     return carga;
@@ -112,6 +124,9 @@ void *lse_remover(t_lse *l, const void *ch, t_comparador cmp) {
             void *carga = atual->carga;
             if (anterior == NULL) l->inicio = atual->prox;
             else anterior->prox = atual->prox;
+            if (atual == l->fim) {     /* M08: removeu o ultimo (ou o unico) */
+                l->fim = anterior;     /* anterior e NULL se era o unico */
+            }
             free(atual);       /* so o no */
             l->tamanho--;
             return carga;      /* so a primeira ocorrencia */
@@ -121,6 +136,7 @@ void *lse_remover(t_lse *l, const void *ch, t_comparador cmp) {
     }
     return NULL;
 }
+
 /* ---------- M05: Insercao ordenada ---------- */
 
 int lse_inserir_ordenado(t_lse *l, void *c, t_comparador cmp) {
@@ -150,6 +166,10 @@ int lse_inserir_ordenado(t_lse *l, void *c, t_comparador cmp) {
         l->inicio = novo;
     } else {
         anterior->prox = novo;
+    }
+
+    if (atual == NULL) {       /* M08: entrou no final (inclusive em empates) */
+        l->fim = novo;
     }
 
     l->tamanho++;

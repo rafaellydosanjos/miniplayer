@@ -173,3 +173,30 @@ Durante o desenvolvimento incremental, foram considerados os seguintes cuidados 
 - Preservação da ordem dos elementos.
 - Ajuste do encadeamento após remoções em diferentes posições.
 - Separação entre a liberação dos nós e das cargas.
+
+## M07 — Relatório de testes
+
+Comando: gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude src/lse.c src/pilha.c src/player.c src/musica.c missoes/M07/test_m07.c -o test_m07
+
+Resultado: "M07: todos os testes passaram."
+
+| Teste | O que verifica |
+|---|---|
+| navegacao | anterior e avançar nos limites, ramificação, repetição da mesma música |
+| independentes | dois players não compartilham estado |
+| invalidos | controlador NULL, música NULL, criar e destruir sem uso |
+| teste_proprio | músicas no heap continuam válidas depois de `player_destruir` |
+
+## M08 — Relatório de testes
+
+Comando: gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude src/lse.c src/fila.c missoes/M08/test_m08.c -o test_m08
+
+Resultado: "M08: testes aprovados" (antes e depois da otimização).
+
+| Teste | O que verifica |
+|---|---|
+| fifo | ordem de saída, frente sem remover, duas filas independentes, entradas NULL |
+| propriedade | desenfileirar não libera a carga; o destrutor libera só o que sobrou |
+| lista_mista | sequência mista de operações da LSE, para detectar erro no ponteiro `fim` |
+
+Observação: os testes funcionais não provam a complexidade O(1). Isso foi justificado por inspeção do código em arquitetura.md.
