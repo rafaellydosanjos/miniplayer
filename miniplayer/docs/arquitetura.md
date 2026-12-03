@@ -193,6 +193,104 @@ O módulo `miniplayer` representa a integração dos componentes para formar o s
 
 Essa organização estabelece uma separação entre a representação das músicas, o armazenamento dos elementos e as regras de funcionamento do programa.
 
+## M05 — Inserção ordenada e estabilidade
+
+Na missão M05, o módulo `lse` foi ampliado com a implementação da função `lse_inserir_ordenado`, permitindo inserir elementos em uma lista previamente ordenada, de acordo com um critério definido pelo chamador.
+
+A operação utiliza uma função comparadora do tipo `t_comparador`, mantendo a característica genérica da LSE. Dessa forma, é possível ordenar números inteiros, músicas ou outros registros sem modificar a estrutura interna da lista.
+
+A inserção utiliza três ponteiros auxiliares:
+
+- `anterior`: referência ao nó anterior à posição de inserção.
+- `atual`: referência ao nó que está sendo analisado.
+- `novo`: referência ao nó que será inserido.
+
+O percurso continua enquanto o elemento existente for menor ou igual ao novo elemento, conforme o resultado da função comparadora.
+
+Quando existem elementos com chaves iguais, o novo elemento é inserido depois dos elementos equivalentes já presentes na lista. Essa decisão garante a estabilidade da inserção ordenada, preservando a ordem de chegada dos elementos com chaves iguais.
+
+Exemplo de inserção de números inteiros:
+
+| Elemento inserido | Estado da lista |
+|---|---|
+| 20 | 20 |
+| 10 | 10 → 20 |
+| 40 | 10 → 20 → 40 |
+| 30 | 10 → 20 → 30 → 40 |
+
+Exemplo de estabilidade utilizando músicas:
+
+| Ordem de inserção | ID | Título |
+|---|---|---|
+| 1 | 10 | primeira |
+| 2 | 10 | segunda |
+| 3 | 5 | menor |
+| 4 | 10 | terceira |
+
+Após as inserções, a ordem resultante é: menor, primeira, segunda e terceira. As músicas com ID 10 permanecem na ordem original de inserção.
+
+A operação aloca somente um novo nó, sem copiar ou liberar a carga recebida. Em caso de argumentos inválidos ou falha de alocação, a função retorna 0 sem modificar a lista.
+
+A implementação preserva o encapsulamento de `t_lse` e `t_elem`, mantendo suas representações internas no arquivo `src/lse.c`.
+
+| Operação | Complexidade |
+|---|---|
+| Inserção ordenada — melhor caso | O(1) |
+| Inserção ordenada — pior caso | O(n) |
+| Espaço auxiliar | O(1) |
+
+A complexidade de tempo depende da posição de inserção e considera o custo constante de cada comparação. O espaço auxiliar é constante, pois a operação utiliza uma quantidade fixa de ponteiros e aloca apenas um novo nó.
+
+## M06 — TAD Pilha por composição
+
+Na missão M06, foi validada a implementação do TAD Pilha utilizando composição com a lista simplesmente encadeada desenvolvida nas missões anteriores.
+
+A pilha segue a política LIFO (Last In, First Out), na qual o último elemento inserido é o primeiro a ser removido.
+
+A representação interna de `struct pilha` permanece privada no arquivo `src/pilha.c`, contendo um ponteiro `t_lse *lista`.
+
+O módulo `pilha` utiliza exclusivamente a interface pública da LSE, sem acessar diretamente os nós ou os campos internos da lista. Essa decisão permite reutilizar as operações existentes e evita a duplicação de código.
+
+| Operação da pilha | Operação correspondente da LSE |
+|---|---|
+| `pilha_criar` | `lse_criar` |
+| `pilha_empilhar` | `lse_inserir_inicio` |
+| `pilha_desempilhar` | `lse_remover_inicio` |
+| `pilha_topo` | `lse_primeiro` |
+| `pilha_destruir` | `lse_destruir` |
+
+Exemplo de intercalação de operações, considerando a pilha da base para o topo:
+
+| Operação | Estado da pilha | Retorno |
+|---|---|---|
+| Empilhar A | A | 1 |
+| Empilhar B | A, B | 1 |
+| Empilhar C | A, B, C | 1 |
+| Consultar topo | A, B, C | C |
+| Desempilhar | A, B | C |
+| Empilhar D | A, B, D | 1 |
+| Desempilhar | A, B | D |
+| Desempilhar | A | B |
+| Desempilhar | Vazia | A |
+| Desempilhar | Vazia | NULL |
+
+Propriedade da memória: a pilha é responsável pela estrutura de controle e pela lista interna. As cargas continuam sob responsabilidade do chamador, podendo ser liberadas durante a destruição quando um callback apropriado for fornecido.
+
+As operações de empilhamento e desempilhamento não realizam cópias das cargas. A consulta ao topo não modifica a estrutura.
+
+Cada instância da pilha possui sua própria LSE, permitindo a utilização de múltiplas pilhas independentes.
+
+| Operação | Complexidade |
+|---|---|
+| Criar | O(1) |
+| Empilhar | O(1) |
+| Desempilhar | O(1) |
+| Consultar topo | O(1) |
+| Destruir | O(n) |
+
+A utilização da LSE por composição facilita a manutenção do código, preserva o encapsulamento e permite a reutilização da pilha na implementação do histórico e da navegação do MiniPlayer na missão M07.
+
+
 ## M07 — Histórico e navegação
 
 O controlador `t_player` é opaco: a definição de `struct player` fica em `src/player.c`. Ele guarda três campos privados: `atual` (referência emprestada a uma música, ou NULL), `historico` e `avanco` (duas instâncias independentes de `t_pilha`).

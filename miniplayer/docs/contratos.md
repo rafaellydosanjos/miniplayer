@@ -613,6 +613,304 @@ Na M03, são avaliados o encadeamento no início, o percurso, as cargas genéric
 Na M04, são avaliadas a inserção no fim, a busca por comparador, a remoção por chave e a remoção no início.
 
 Os contratos apresentados correspondem às operações implementadas e utilizadas nas missões M01 a M04.
+## M05 — Inserção ordenada na LSE
+
+### Função `lse_inserir_ordenado`
+
+**Nome e assinatura:**
+
+```c
+int lse_inserir_ordenado(t_lse *l, void *c, t_comparador cmp);
+```
+
+**Pré-condições:**
+
+- A lista deve ser válida.
+- A função comparadora `cmp` deve ser válida.
+- A lista deve estar previamente ordenada segundo o critério do comparador.
+- As cargas armazenadas e a nova carga devem ser compatíveis com o comparador.
+- Deve existir memória disponível para a alocação do novo nó.
+
+**Pós-condições:**
+
+- Um novo nó é inserido na posição correspondente ao critério de ordenação.
+- A lista permanece ordenada após a inserção.
+- Quando existem elementos com chaves iguais, o novo elemento é inserido depois dos elementos equivalentes.
+- O tamanho aumenta em uma unidade.
+- Em caso de falha, a lista permanece inalterada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1`.
+- Falha: retorna `0` quando a lista ou o comparador é `NULL`, ou quando ocorre falha de alocação.
+
+**Quem aloca/libera a memória:**
+
+- A função aloca um novo nó utilizando `malloc`.
+- A carga é armazenada por referência, sem realizar cópias.
+- O nó será liberado posteriormente por uma operação de remoção ou destruição.
+- A responsabilidade pela carga permanece com o chamador.
+
+**Invariantes preservadas:**
+
+- `tamanho >= 0`.
+- O tamanho corresponde à quantidade de nós alcançáveis.
+- O último nó aponta para `NULL`.
+- A lista permanece sem ciclos.
+- A ordenação dos elementos é preservada.
+- A ordem relativa dos elementos com chaves iguais é preservada.
+
+**Testes associados:**
+
+- M05 — Inserção ordenada em lista vazia.
+- M05 — Inserção no início, meio e fim.
+- M05 — Ordenação de números inteiros.
+- M05 — Estabilidade de músicas com identificadores iguais.
+- M05 — Inserção com lista ou comparador `NULL`.
+- M05 — Preservação da lista após argumentos inválidos.
+- M05 — Reinserção após remoção.
+- Arquivo `missoes/M05/test_m05.c`.
+
+## M06 — TAD Pilha
+
+O TAD Pilha utiliza a LSE por composição, seguindo a política LIFO (Last In, First Out). Sua representação interna permanece privada no arquivo `src/pilha.c`.
+
+### Função `pilha_criar`
+
+**Nome e assinatura:**
+
+```c
+t_pilha *pilha_criar(void);
+```
+
+**Pré-condições:**
+
+- Nenhum argumento é necessário.
+- Deve existir memória disponível para a criação da pilha e da lista interna.
+
+**Pós-condições:**
+
+- Uma nova estrutura de controle da pilha é criada.
+- Uma LSE vazia é criada e associada à pilha.
+- A pilha encontra-se inicialmente vazia.
+- Em caso de falha na criação da lista interna, a memória da pilha é liberada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna um ponteiro válido para a pilha criada.
+- Falha: retorna `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- A função aloca a estrutura de controle da pilha utilizando `malloc`.
+- A lista interna é alocada por `lse_criar`.
+- Ambas as estruturas devem ser liberadas posteriormente por `pilha_destruir`.
+
+**Invariantes preservadas:**
+
+- A pilha possui uma lista interna válida.
+- A lista interna encontra-se inicialmente vazia.
+- Cada pilha possui sua própria lista, independente das demais instâncias.
+
+**Testes associados:**
+
+- M06 — Criação da pilha vazia.
+- M06 — Criação de pilhas independentes.
+- Arquivo `missoes/M06/test_m06.c`.
+
+### Função `pilha_empilhar`
+
+**Nome e assinatura:**
+
+```c
+int pilha_empilhar(t_pilha *p, void *c);
+```
+
+**Pré-condições:**
+
+- A pilha deve ser válida.
+- Deve existir memória disponível para a criação do novo nó.
+- A carga deve permanecer válida enquanto estiver sendo utilizada.
+
+**Pós-condições:**
+
+- A carga é inserida no início da lista interna.
+- O elemento inserido passa a ocupar o topo da pilha.
+- Os elementos anteriores mantêm sua ordem relativa.
+- Em caso de falha, a pilha permanece inalterada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1`.
+- Falha: retorna `0` quando a pilha é `NULL` ou quando ocorre falha de alocação.
+
+**Quem aloca/libera a memória:**
+
+- A alocação do novo nó é realizada pela função `lse_inserir_inicio`.
+- A carga não é copiada nem alocada pela pilha.
+- O nó será liberado durante o desempilhamento ou a destruição.
+- A responsabilidade pela carga permanece com o chamador.
+
+**Invariantes preservadas:**
+
+- A política LIFO é preservada.
+- O último elemento inserido ocupa o topo.
+- As invariantes estruturais da lista interna são mantidas.
+- O encapsulamento da LSE é preservado.
+
+**Testes associados:**
+
+- M06 — Empilhamento de elementos.
+- M06 — Verificação da política LIFO.
+- M06 — Empilhamento com pilha `NULL`.
+- M06 — Independência entre pilhas.
+- M06 — Intercalação de empilhamentos e desempilhamentos.
+
+### Função `pilha_desempilhar`
+
+**Nome e assinatura:**
+
+```c
+void *pilha_desempilhar(t_pilha *p);
+```
+
+**Pré-condições:**
+
+- A pilha pode ser válida ou `NULL`.
+
+**Pós-condições:**
+
+- Quando existem elementos, a carga do topo é removida da pilha.
+- O elemento imediatamente anterior passa a ocupar o topo.
+- Quando a pilha está vazia ou é `NULL`, nenhuma alteração é realizada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna o ponteiro para a carga removida.
+- Pilha vazia ou `NULL`: retorna `NULL`.
+- Quando a carga removida é `NULL`, o retorno também será `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- A função utiliza `lse_remover_inicio`, responsável pela liberação do nó removido.
+- A carga não é liberada.
+- O chamador permanece responsável pela memória da carga retornada.
+
+**Invariantes preservadas:**
+
+- A política LIFO é preservada.
+- O último elemento inserido é o primeiro removido.
+- A ordem relativa dos elementos restantes é mantida.
+- As invariantes da lista interna são preservadas.
+
+**Testes associados:**
+
+- M06 — Desempilhamento segundo a política LIFO.
+- M06 — Desempilhamento de pilha vazia.
+- M06 — Desempilhamento com pilha `NULL`.
+- M06 — Remoção de todos os elementos.
+- M06 — Intercalação de empilhamentos e desempilhamentos.
+
+### Função `pilha_topo`
+
+**Nome e assinatura:**
+
+```c
+void *pilha_topo(const t_pilha *p);
+```
+
+**Pré-condições:**
+
+- A pilha pode ser válida ou `NULL`.
+
+**Pós-condições:**
+
+- A carga do topo da pilha é consultada.
+- Nenhum elemento é removido.
+- A estrutura permanece inalterada.
+
+**Valor de retorno em sucesso/falha:**
+
+- Pilha não vazia: retorna o ponteiro para a carga do topo.
+- Pilha vazia ou `NULL`: retorna `NULL`.
+- Quando a carga do topo é `NULL`, o retorno também será `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- Não realiza alocação nem liberação de memória.
+- A consulta é realizada por meio da função `lse_primeiro`.
+- A carga permanece sob responsabilidade do chamador.
+
+**Invariantes preservadas:**
+
+- A quantidade de elementos permanece inalterada.
+- A ordem dos elementos é preservada.
+- O topo não é modificado pela consulta.
+- As invariantes da lista interna permanecem válidas.
+
+**Testes associados:**
+
+- M06 — Consulta do topo após empilhamentos.
+- M06 — Consulta do topo após desempilhamentos.
+- M06 — Consulta do topo de pilha vazia.
+- M06 — Consulta com pilha `NULL`.
+- M06 — Verificação do topo durante operações intercaladas.
+
+### Função `pilha_destruir`
+
+**Nome e assinatura:**
+
+```c
+void pilha_destruir(t_pilha *p, void (*d)(void *));
+```
+
+**Pré-condições:**
+
+- A pilha pode ser válida ou `NULL`.
+- O callback destrutor pode ser válido ou `NULL`.
+- Quando fornecido, o callback deve ser apropriado para as cargas armazenadas.
+
+**Pós-condições:**
+
+- Todos os nós da lista interna são liberados.
+- A estrutura de controle da lista interna é liberada.
+- A estrutura de controle da pilha é liberada.
+- Quando fornecido, o callback é utilizado para destruir as cargas restantes.
+- Quando a pilha é `NULL`, nenhuma operação é realizada.
+
+**Valor de retorno em sucesso/falha:**
+
+- A função não possui valor de retorno (`void`).
+
+**Quem aloca/libera a memória:**
+
+- A função `lse_destruir` libera a lista interna e seus nós.
+- A função `pilha_destruir` libera a estrutura de controle da pilha utilizando `free`.
+- As cargas são liberadas somente quando um callback apropriado é fornecido.
+- Quando o callback é `NULL`, as cargas permanecem sob responsabilidade do chamador.
+
+**Invariantes preservadas:**
+
+- A destruição respeita a separação de responsabilidades entre a pilha e a LSE.
+- Os recursos internos são liberados sem acesso direto aos nós da lista pelo módulo pilha.
+- Após a destruição, a pilha deixa de existir e não deve mais ser acessada.
+
+**Testes associados:**
+
+- M06 — Destruição de pilha vazia.
+- M06 — Destruição de pilha com elementos.
+- M06 — Verificação da propriedade das cargas.
+- M06 — Destruição com e sem callback.
+- M06 — Destruição com pilha `NULL`.
+
+### Considerações sobre a M06
+
+A implementação da pilha reutiliza exclusivamente as operações públicas da LSE, evitando a duplicação das estruturas de nós e das operações de gerenciamento de memória.
+
+A LSE permite armazenar cargas `NULL`. Entretanto, como as funções `pilha_topo` e `pilha_desempilhar` também retornam `NULL` quando a pilha está vazia, existe uma ambiguidade nesse caso.
+
+Os testes incrementais das missões M05 e M06 foram executados com sucesso. Também foram realizados testes de regressão das missões M03 e M04, verificando que as funcionalidades anteriores continuaram funcionando após as alterações.
+
 
 ## M07 — Contratos do player
 

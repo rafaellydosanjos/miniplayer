@@ -174,6 +174,129 @@ Durante o desenvolvimento incremental, foram considerados os seguintes cuidados 
 - Ajuste do encadeamento após remoções em diferentes posições.
 - Separação entre a liberação dos nós e das cargas.
 
+## M05 — Relatório de testes
+
+### Objetivo
+
+Verificar o funcionamento da função `lse_inserir_ordenado`, garantindo a ordenação das cargas, a estabilidade entre elementos com chaves iguais, a preservação das invariantes da LSE e o tratamento de argumentos inválidos.
+
+**Arquivo de teste:** `missoes/M05/test_m05.c`.
+
+### Tabela de testes
+
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T25 | M05 | `lse_inserir_ordenado` | Inserção de 20 em lista vazia | Retornar 1 e inserir o primeiro elemento | Inserção confirmada | Aprovado |
+| T26 | M05 | `lse_inserir_ordenado` | Inserção de 10 antes de 20 | Atualizar o início da lista | Ordem correta | Aprovado |
+| T27 | M05 | `lse_inserir_ordenado` | Inserção de 40 após 20 | Inserir no final da lista | Ordem correta | Aprovado |
+| T28 | M05 | `lse_inserir_ordenado` | Inserção de 30 entre 20 e 40 | Ordem final: 10, 20, 30, 40 | Ordem conferida pelas remoções | Aprovado |
+| T29 | M05 | `lse_inserir_ordenado` | Músicas com identificadores iguais | Preservar a ordem de chegada | Estabilidade verificada | Aprovado |
+| T30 | M05 | `lse_tamanho` | Quatro inserções ordenadas | Retornar 4 | Tamanho conferido | Aprovado |
+| T31 | M05 | `lse_inserir_ordenado` | Lista NULL | Retornar 0 | Retorno esperado verificado | Aprovado |
+| T32 | M05 | `lse_inserir_ordenado` | Comparador NULL | Retornar 0 sem modificar a lista | Estado preservado | Aprovado |
+| T33 | M05 | `lse_inserir_ordenado` | Reinserção após remoção | Inserir corretamente após esvaziamento | Comportamento verificado | Aprovado |
+
+### Testes implementados
+
+| Teste | O que verifica |
+|---|---|
+| `teste_vazia_inicio_meio_fim` | Inserções ordenadas em diferentes posições utilizando números inteiros. |
+| `teste_duplicados_estaveis` | Preservação da ordem relativa de músicas com identificadores iguais. |
+| `teste_invalido_e_reinsercao` | Argumentos inválidos, preservação da estrutura e reinserção após remoção. |
+
+### Casos-limite
+
+- Inserção em lista vazia.
+- Inserção antes do primeiro elemento.
+- Inserção após o último elemento.
+- Inserção entre elementos existentes.
+- Inserção de elementos com chaves iguais.
+- Lista ou comparador NULL.
+- Reinserção após esvaziamento.
+
+### Comando de compilação e execução
+
+```bash id="m5t01"
+make -f missoes/M05/Makefile.incremental test_m05
+```
+
+### Resultado registrado
+
+```text id="m5t02"
+M05: todos os testes passaram.
+```
+
+### Gerenciamento de memória
+
+A função `lse_inserir_ordenado` utiliza `malloc` para alocar um novo nó. A carga é armazenada por referência, sem cópia dos dados.
+
+Em caso de falha de alocação, a função retorna 0 antes de modificar o encadeamento da lista.
+
+Nos testes com variáveis locais, a lista é destruída sem callback destrutor, evitando a liberação indevida das cargas.
+
+A falha de alocação foi considerada na implementação, mas não foi simulada diretamente nos testes incrementais realizados.
+
+### Complexidade
+
+A inserção ordenada apresenta complexidade de tempo O(n) no pior caso e espaço auxiliar O(1).
+
+A complexidade foi determinada pela análise da implementação, e não pelos resultados dos testes funcionais.
+
+**Status da missão M05:** Aprovada.
+
+---
+
+## M06 — Relatório de testes
+
+### Objetivo
+
+Verificar o funcionamento do TAD Pilha implementado por composição com a LSE, garantindo a política LIFO, a independência entre instâncias, o tratamento de argumentos inválidos e o gerenciamento adequado das cargas.
+
+**Arquivo de teste:** `missoes/M06/test_m06.c`.
+
+### Tabela de testes
+
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T34 | M06 | `pilha_criar` | Criação de pilha | Retornar ponteiro válido | Criação confirmada | Aprovado |
+| T35 | M06 | `pilha_empilhar` | Inserção de elementos | Retornar 1 | Inserções confirmadas | Aprovado |
+| T36 | M06 | `pilha_topo` | Consulta após empilhamento | Retornar a última carga inserida | Ponteiro esperado verificado | Aprovado |
+| T37 | M06 | `pilha_desempilhar` | Remoções sucessivas | Respeitar a política LIFO | Ordem correta | Aprovado |
+| T38 | M06 | `pilha_desempilhar` | Pilha vazia | Retornar NULL | Retorno esperado verificado | Aprovado |
+| T39 | M06 | `pilha_topo` | Pilha vazia | Retornar NULL | Retorno esperado verificado | Aprovado |
+| T40 | M06 | Independência | Duas pilhas distintas | Não compartilhar estado | Independência confirmada | Aprovado |
+| T41 | M06 | Propriedade das cargas | Operações de remoção e destruição | Respeitar a responsabilidade pela memória | Contrato verificado | Aprovado |
+| T42 | M06 | Argumentos inválidos | Pilha NULL | Retornar 0 ou NULL, conforme a operação | Retornos esperados verificados | Aprovado |
+| T43 | M06 | `pilha_destruir` | Destruição da pilha | Liberar a estrutura interna | Teste concluído | Aprovado |
+| T44 | M06 | Operações intercaladas | Empilhar, consultar, desempilhar e reinserir | Preservar a política LIFO | Todas as asserções satisfeitas | Aprovado |
+
+### Testes executados
+
+| Teste | O que verifica |
+|---|---|
+| `lifo` | Ordem de remoção dos elementos segundo a política LIFO. |
+| `independentes` | Independência entre diferentes instâncias da pilha. |
+| `propriedade` | Responsabilidade pelo gerenciamento das cargas. |
+| `invalidos` | Tratamento de argumentos inválidos. |
+| `teste_intercalacao` | Comportamento da pilha durante operações intercaladas. |
+
+### Teste próprio — Intercalação de operações
+
+Foi acrescentado o teste `teste_intercalacao`, utilizando quatro variáveis inteiras: A = 10, B = 20, C = 30 e D = 40.
+
+| Operação | Estado da pilha (base → topo) | Resultado esperado |
+|---|---|---|
+| Empilhar A | 10 | 1 |
+| Empilhar B | 10, 20 | 1 |
+| Empilhar C | 10, 20, 30 | 1 |
+| Consultar topo | 10, 20, 30 | Endereço de C |
+| Desempilhar | 10, 20 | Endereço de C |
+| Empilhar D | 10, 20, 40 | 1 |
+| Consultar topo | 10, 20, 40 | Endereço de D |
+| Desempilhar | 10, 20 | Endereço de D |
+| Desempilhar | 10 | Endereço de B |
+| Desempilhar | Vazia | Endereço de A |
+| Consultar topo |
 ## M07 — Relatório de testes
 
 Comando: gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude src/lse.c src/pilha.c src/player.c src/musica.c missoes/M07/test_m07.c -o test_m07

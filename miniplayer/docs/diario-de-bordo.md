@@ -250,6 +250,187 @@ Essa estratégia permite remover elementos preservando a continuidade da lista e
 
 Consolidar a documentação das missões M01 a M04, revisar os contratos dos TADs, conferir as invariantes da lista e organizar os arquivos para entrega.
 
+---
+
+## Missão M05 — Inserção Ordenada e Estabilidade
+
+### Integrantes e papéis
+
+- Luiza dos Santos Costa.
+- Rafaelly Barreto dos Anjos.
+
+Ambas participaram da programação, dos testes e da elaboração da documentação técnica.
+
+### Objetivo
+
+Ampliar as funcionalidades da Lista Simplesmente Encadeada, implementando a inserção ordenada de cargas genéricas por meio de uma função comparadora e garantindo a estabilidade entre elementos com chaves iguais.
+
+### O que implementamos
+
+- Implementação da função `lse_inserir_ordenado` no arquivo `src/lse.c`.
+- Utilização do comparador genérico `t_comparador`.
+- Inserção ordenada em lista vazia.
+- Inserção ordenada no início, meio e fim da lista.
+- Preservação da ordem relativa dos elementos com chaves iguais.
+- Atualização do tamanho da lista após inserções bem-sucedidas.
+- Tratamento de lista e comparador nulos.
+- Tratamento de falhas de alocação.
+- Implementação dos testes incrementais da M05.
+
+### Decisão técnica e justificativa
+
+Decidimos utilizar uma função comparadora fornecida pelo chamador, mantendo a característica genérica da LSE e permitindo a ordenação de diferentes tipos de dados.
+
+A implementação utiliza os ponteiros auxiliares `anterior` e `atual` para localizar a posição correta de inserção.
+
+Para garantir a estabilidade, o percurso continua enquanto o comparador retorna um valor menor ou igual a zero. Dessa forma, o novo elemento é inserido depois dos elementos equivalentes já existentes.
+
+A operação apresenta complexidade de tempo O(n) no pior caso e espaço auxiliar O(1).
+
+Mantivemos a responsabilidade pela alocação e liberação dos nós no módulo `lse`, sem realizar cópias das cargas armazenadas.
+
+### Problema encontrado e solução
+
+O principal desafio técnico foi garantir que a inserção ordenada funcionasse corretamente em diferentes posições da lista, sem comprometer o encadeamento e a estabilidade dos elementos duplicados.
+
+A solução adotada foi identificar a posição de inserção utilizando dois ponteiros auxiliares e tratar separadamente a inserção no início e nas demais posições.
+
+Também foi necessário implementar testes específicos para verificar a ordem de chegada das músicas com identificadores iguais.
+
+### Evidências de testes
+
+**Arquivo:** `missoes/M05/test_m05.c`.
+
+Foram implementados os seguintes testes:
+
+- `teste_vazia_inicio_meio_fim`: verifica a inserção ordenada em diferentes posições utilizando números inteiros.
+- `teste_duplicados_estaveis`: verifica a preservação da ordem de inserção de músicas com identificadores iguais.
+- `teste_invalido_e_reinsercao`: verifica o tratamento de argumentos inválidos, a preservação da estrutura e a reinserção após remoção.
+
+**Comando utilizado:**
+
+```bash
+make -f missoes/M05/Makefile.incremental test_m05
+```
+
+**Resultado registrado:**
+
+```text
+M05: todos os testes passaram.
+```
+
+Também foram executados os testes incrementais das missões M03 e M04, com resultados positivos, verificando a ausência de regressões nos casos testados.
+
+**Status:** Concluída.
+
+### Próxima ação
+
+Validar o TAD Pilha utilizando composição com a LSE, verificando a política LIFO e o gerenciamento das cargas armazenadas.
+
+---
+
+## Missão M06 — TAD Pilha por Composição
+
+### Integrantes e papéis
+
+- Luiza dos Santos Costa.
+- Rafaelly Barreto dos Anjos.
+
+Ambas participaram da programação, dos testes e da elaboração da documentação técnica.
+
+### Objetivo
+
+Validar o funcionamento do TAD Pilha utilizando a Lista Simplesmente Encadeada por composição, garantindo a política LIFO (Last In, First Out), o encapsulamento e o gerenciamento adequado da memória.
+
+### O que implementamos e validamos
+
+- Criação da pilha por meio de `pilha_criar`.
+- Empilhamento de elementos com `pilha_empilhar`.
+- Desempilhamento de elementos com `pilha_desempilhar`.
+- Consulta ao topo com `pilha_topo`.
+- Destruição da pilha com `pilha_destruir`.
+- Reutilização das operações públicas da LSE.
+- Independência entre diferentes instâncias da pilha.
+- Tratamento de argumentos inválidos.
+- Gerenciamento das cargas por meio de callback destrutor opcional.
+- Implementação de um teste adicional de intercalação de operações.
+
+A implementação existente no arquivo `src/pilha.c` foi revisada e apresentou o comportamento esperado nos testes incrementais, não sendo necessário modificar seu código durante esta missão.
+
+### Decisão técnica e justificativa
+
+Decidimos manter a pilha implementada por composição com a LSE, utilizando um ponteiro privado `t_lse *lista` na estrutura de controle.
+
+O empilhamento utiliza a função `lse_inserir_inicio`, enquanto o desempilhamento utiliza `lse_remover_inicio`.
+
+A consulta ao topo utiliza `lse_primeiro`, permitindo acessar a carga mais recente sem removê-la.
+
+Essa abordagem evita a duplicação de código, preserva o encapsulamento da LSE e garante complexidade O(1) nas operações de empilhamento, desempilhamento e consulta ao topo.
+
+A destruição da pilha utiliza `lse_destruir` para liberar a lista interna e seus nós, respeitando a responsabilidade pela memória das cargas.
+
+### Problema encontrado e solução
+
+Um cuidado técnico foi verificar se a política LIFO continuava sendo respeitada quando as operações de empilhamento e desempilhamento eram realizadas de forma intercalada.
+
+Para ampliar a cobertura dos testes, acrescentamos a função `teste_intercalacao` ao arquivo `missoes/M06/test_m06.c`.
+
+O teste realiza inserções, consultas ao topo, remoções, novas inserções e o esvaziamento completo da pilha, verificando o comportamento esperado em cada etapa.
+
+### Evidências de testes
+
+**Arquivo:** `missoes/M06/test_m06.c`.
+
+Foram executados os seguintes testes:
+
+- `lifo`: verificação da política LIFO.
+- `independentes`: verificação da independência entre pilhas.
+- `propriedade`: verificação da responsabilidade pelas cargas.
+- `invalidos`: tratamento de argumentos inválidos.
+- `teste_intercalacao`: verificação de operações intercaladas de empilhamento, desempilhamento e consulta ao topo.
+
+**Comando utilizado:**
+
+```bash
+make -B -f missoes/M06/Makefile.incremental test_m06
+```
+
+**Resultado registrado:**
+
+```text
+M06: todos os testes passaram.
+```
+
+Após a validação da M06, foram executados novamente os testes incrementais das missões anteriores:
+
+| Missão | Resultado |
+|---|---|
+| M03 | Aprovado |
+| M04 | Aprovado |
+| M05 | Aprovado |
+| M06 | Aprovado |
+
+Os resultados demonstraram que as funcionalidades verificadas pelos testes anteriores continuaram funcionando.
+
+### Versionamento
+
+Os arquivos das missões M05 e M06 foram organizados e enviados ao repositório compartilhado no GitHub.
+
+**Commit:** `493ed27`.
+
+**Mensagem:** `Conclui as missoes M05 e M06 com testes aprovados`.
+
+O envio foi realizado com sucesso para a branch `main`.
+
+**Status:** Concluída.
+
+### Próxima ação
+
+Utilizar o TAD Pilha na implementação do histórico de reprodução e da navegação entre músicas do MiniPlayer, conforme os objetivos da missão M07.
+
+---
+
+
 ## M07 — Diário de bordo
 
 - Data: 27/11/2026
