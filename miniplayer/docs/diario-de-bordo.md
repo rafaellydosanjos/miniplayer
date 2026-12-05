@@ -444,3 +444,307 @@ Utilizar o TAD Pilha na implementação do histórico de reprodução e da naveg
 - Etapa A: `src/fila.c` por composição com a LSE. `test_m08` passou com a LSE ainda sem ponteiro `fim` (enfileirar em O(n)).
 - Etapa B: campo privado `fim` na `struct lse`. Revisadas todas as operações que alteram a estrutura: criar, inserir início, inserir fim, inserir ordenado, remover início e remover por chave. Remover o último nó atualiza `fim`; remover o único nó zera `inicio` e `fim`.
 - Verificação: `test_m08` passou de novo após a otimização, e os testes das missões anteriores continuam passando.
+
+---
+---
+
+## Missão M09 — Integração da Fila de Reprodução
+
+**Data do enunciado:** 02/12/2026.
+
+### Integrantes e papéis
+
+- Luiza dos Santos Costa.
+- Rafaelly Barreto dos Anjos.
+
+Ambas participaram da programação, dos testes e da elaboração da documentação técnica, mantendo a organização colaborativa da dupla.
+
+### Objetivo
+
+Integrar o TAD Fila, desenvolvido na missão M08, ao controlador de reprodução implementado na missão M07.
+
+O objetivo é permitir o gerenciamento de músicas programadas para reprodução posterior, seguindo a política FIFO (First In, First Out), sem comprometer as funcionalidades de histórico e avanço anteriormente implementadas.
+
+Também buscamos preservar o encapsulamento dos TADs, o gerenciamento adequado da memória e a propriedade das músicas pela biblioteca.
+
+### O que implementamos
+
+- Atualização do arquivo `include/player.h`.
+- Atualização do arquivo `src/player.c`.
+- Inclusão da dependência `fila.h` no módulo player.
+- Adição do campo privado `t_fila *fila` à estrutura do player.
+- Atualização da função `player_criar` para inicializar a fila de reprodução.
+- Tratamento de falhas de alocação durante a criação do controlador.
+- Atualização da função `player_destruir` para liberar a fila.
+- Implementação da função `player_enfileirar`.
+- Implementação da função `player_proxima`.
+- Implementação da função `player_proximo`.
+- Tratamento de referências duplicadas.
+- Tratamento de fila vazia e argumentos nulos.
+- Preservação das funcionalidades de histórico e avanço.
+- Preservação da propriedade das músicas pela biblioteca.
+- Execução dos testes incrementais da M09.
+- Execução dos testes de regressão das missões anteriores.
+- Implementação de uma demonstração prática com a biblioteca de músicas.
+
+### Decisão técnica e justificativa
+
+#### Integração da fila por composição
+
+Decidimos utilizar o TAD Fila por composição, acrescentando um ponteiro privado `t_fila *fila` à estrutura do player.
+
+Essa abordagem permite reutilizar as operações desenvolvidas na M08 sem acessar diretamente os nós ou os campos internos da LSE.
+
+A fila segue a política FIFO, garantindo que as músicas sejam consumidas na ordem em que foram enfileiradas.
+
+A otimização realizada na M08, com a inclusão do ponteiro `fim` na LSE, permite que o enfileiramento seja realizado com complexidade O(1).
+
+#### Independência entre fila e histórico
+
+Mantivemos as pilhas de histórico e avanço independentes da fila de reprodução.
+
+As operações `player_anterior` e `player_avancar` continuam realizando a navegação entre músicas anteriormente reproduzidas, enquanto `player_proximo` é responsável pelo consumo da fila.
+
+Essa separação evita que a navegação pelo histórico modifique indevidamente a ordem das músicas programadas para reprodução.
+
+#### Preservação do estado em caso de falha
+
+Uma decisão importante foi consultar a primeira música da fila antes de removê-la.
+
+A função `player_proximo` utiliza a seguinte sequência:
+
+1. Verificar se o player é válido.
+2. Consultar a primeira música da fila.
+3. Verificar se a fila possui uma música disponível.
+4. Executar `player_reproduzir`.
+5. Remover a entrada da fila somente após o sucesso da reprodução.
+
+Caso a reprodução falhe, a função retorna 0 sem consumir a música enfileirada.
+
+Essa estratégia preserva o estado anterior e evita a perda de referências em situações de falha.
+
+#### Gerenciamento de memória
+
+Mantivemos a biblioteca como proprietária das músicas.
+
+O player armazena apenas referências emprestadas, permitindo que uma mesma música esteja presente no histórico, no avanço, na fila ou como música atual.
+
+Durante a destruição do player, as duas pilhas e a fila são liberadas utilizando callbacks nulos, garantindo que as músicas não sejam destruídas pelo controlador.
+
+Também atualizamos a criação do player para liberar os recursos anteriormente alocados caso a criação da fila não seja concluída.
+
+### Problemas encontrados e soluções
+
+#### Problema 1 — Preservação dos contratos anteriores
+
+O principal desafio técnico foi integrar a fila sem alterar o comportamento das operações desenvolvidas na M07.
+
+A solução adotada foi reutilizar a função `player_reproduzir` dentro de `player_proximo`, mantendo as regras de atualização do histórico e invalidação do avanço.
+
+Quando a próxima música corresponde à mesma referência da música atual, apenas uma entrada da fila é consumida, sem criar uma nova entrada no histórico.
+
+#### Problema 2 — Erro de compilação no teste de regressão da M07
+
+Durante a execução dos testes anteriores, identificamos erros de ligação relacionados às funções dos módulos `musica` e `fila`.
+
+O arquivo `missoes/M07/Makefile.incremental` não incluía todas as dependências necessárias para compilar o teste com a versão atualizada do player.
+
+A solução foi acrescentar as seguintes dependências:
+
+- `src/musica.c`.
+- `src/fila.c`.
+- `include/fila.h`.
+
+Após a atualização, o teste incremental da M07 foi executado novamente e aprovado.
+
+Não foi necessário modificar as regras de funcionamento do player nem o código do teste da M07.
+
+#### Problema 3 — Localização e salvamento do arquivo de demonstração
+
+Durante a preparação da demonstração, ocorreram dificuldades relacionadas à localização e ao salvamento do arquivo `demo_m09.c`.
+
+Inicialmente, o compilador não encontrou o arquivo no diretório esperado. Em uma tentativa posterior, o arquivo estava vazio, impossibilitando a geração do executável.
+
+A solução foi criar o arquivo diretamente no caminho correto:
+
+`missoes/M09/demo_m09.c`
+
+Após inserir e salvar o código, verificamos seu conteúdo utilizando o comando `Get-Content` no terminal.
+
+Em seguida, realizamos novamente a compilação e a execução da demonstração, ambas com sucesso.
+
+### Evidências de testes
+
+**Arquivo de teste incremental:**
+
+`missoes/M09/test_m09.c`
+
+O arquivo de teste fornecido na missão foi preservado.
+
+Foram executadas as seguintes funções de teste:
+
+- `integracao`: verifica a integração entre fila, reprodução, histórico e avanço.
+- `limites`: verifica argumentos nulos, fila vazia, referências duplicadas, primeira reprodução e independência entre instâncias do player.
+
+Os principais cenários avaliados foram:
+
+- Criação de um player com fila vazia.
+- Enfileiramento de músicas distintas.
+- Consulta da próxima música sem remoção.
+- Consumo das músicas seguindo a política FIFO.
+- Independência entre fila e histórico.
+- Independência entre fila e avanço.
+- Preservação da fila durante seleção direta de músicas.
+- Invalidação do avanço após reprodução de uma música diferente.
+- Enfileiramento de referências duplicadas.
+- Consumo de uma referência igual à música atual.
+- Tratamento de player e música nulos.
+- Tratamento de fila vazia.
+- Independência entre diferentes instâncias do player.
+- Preservação das músicas após a destruição do controlador.
+
+**Comando utilizado:**
+
+```bash id="cm9test"
+make -B -f missoes/M09/Makefile.incremental test_m09
+```
+
+**Resultado registrado:**
+
+```text id="rm9test"
+M09: testes aprovados.
+```
+
+### Testes de regressão
+
+Após a implementação da M09, foram executados novamente os testes das missões anteriores para verificar a compatibilidade das funcionalidades já desenvolvidas.
+
+| Missão | Funcionalidade | Resultado |
+|---|---|---|
+| M01 | TAD Música | Aprovado |
+| M02 | Criação da LSE | Aprovado |
+| M03 | Inserção no início e percurso | Aprovado |
+| M04 | Inserção no fim, busca e remoção | Aprovado |
+| M05 | Inserção ordenada e estabilidade | Aprovado |
+| M06 | TAD Pilha | Aprovado |
+| M07 | Histórico e navegação | Aprovado |
+| M08 | TAD Fila e otimização da LSE | Aprovado |
+| M09 | Integração da fila ao player | Aprovado |
+
+Os testes foram executados individualmente, pois o Makefile principal ainda não possuía o alvo agregado `test_missoes` configurado.
+
+Os resultados demonstraram que as funcionalidades verificadas pelos testes anteriores continuaram funcionando após a integração da fila de reprodução.
+
+### Demonstração prática
+
+Foi desenvolvido o arquivo:
+
+`missoes/M09/demo_m09.c`
+
+A demonstração utiliza uma LSE como biblioteca, responsável pelo armazenamento de três músicas alocadas dinamicamente.
+
+Foram realizadas operações de reprodução, enfileiramento, consulta, navegação e consumo da fila.
+
+A sequência demonstrada foi:
+
+| Ação | Histórico | Atual | Avanço | Fila |
+|---|---|---|---|---|
+| Reproduzir A | — | A | — | — |
+| Enfileirar B e C | — | A | — | B, C |
+| Próximo | A | B | — | C |
+| Anterior | — | A | B | C |
+| Próximo | A | C | — | — |
+| Avançar | A | C | — | — |
+
+Na última operação, a tentativa de avançar retorna 0, pois a reprodução da música C invalida o avanço anteriormente disponível.
+
+Ao final da demonstração, o player é destruído antes da biblioteca. A quantidade de músicas armazenadas na biblioteca permanece igual a três.
+
+Posteriormente, a biblioteca é destruída utilizando o callback `musica_destruir`, responsável pela liberação das músicas.
+
+**Comando de compilação:**
+
+```bash id="democm9"
+gcc -std=c11 -Wall -Wextra -Wpedantic -g -Iinclude missoes/M09/demo_m09.c src/player.c src/pilha.c src/fila.c src/lse.c src/musica.c -o build/demo_m09.exe
+```
+
+**Comando de execução no PowerShell:**
+
+```powershell id="demorun9"
+.\build\demo_m09.exe
+```
+
+**Resultado:** compilação e execução concluídas com sucesso.
+
+### Complexidade das operações
+
+| Operação | Complexidade |
+|---|---|
+| Enfileirar música | O(1) |
+| Consultar próxima música | O(1) |
+| Reproduzir próxima música | O(k + 1) |
+| Navegar para música anterior | O(1) |
+| Avançar na navegação | O(1) |
+| Destruir o player | O(h + a + q + 1) |
+
+Onde:
+
+- `k` representa a quantidade de entradas do avanço que precisam ser removidas.
+- `h` representa a quantidade de entradas no histórico.
+- `a` representa a quantidade de entradas no avanço.
+- `q` representa a quantidade de entradas na fila.
+
+A análise de complexidade foi realizada considerando a estrutura das operações implementadas e a otimização da LSE desenvolvida na M08.
+
+### Aprendizados da missão
+
+Durante a realização da M09, aprofundamos os conhecimentos relacionados a:
+
+- Composição de Tipos Abstratos de Dados.
+- Integração entre pilhas e filas.
+- Diferenças entre as políticas FIFO e LIFO.
+- Encapsulamento de estruturas.
+- Gerenciamento de memória dinâmica.
+- Compartilhamento de referências.
+- Separação de responsabilidades entre módulos.
+- Preservação do estado em situações de falha.
+- Análise de complexidade.
+- Compilação de programas com múltiplos módulos.
+- Gerenciamento de dependências no Makefile.
+- Testes incrementais e testes de regressão.
+
+### Limitações da validação
+
+Os testes incrementais não simulam falhas de alocação de memória.
+
+A preservação do estado nessas situações foi analisada por meio da ordem das operações implementadas no código.
+
+Também não foram realizadas verificações instrumentais específicas de vazamento de memória.
+
+### Versionamento
+
+O desenvolvimento da M09 foi iniciado após a verificação do estado do repositório Git.
+
+Os arquivos modificados, os testes incrementais, a demonstração e a documentação serão organizados para envio ao repositório compartilhado no GitHub.
+
+O identificador do commit será registrado após a conclusão do versionamento.
+
+### Status
+
+| Atividade | Situação |
+|---|---|
+| Implementação da fila no player | Concluída |
+| Atualização da interface pública | Concluída |
+| Gerenciamento de memória | Implementado |
+| Testes incrementais da M09 | Aprovados |
+| Testes de regressão | Aprovados |
+| Correção das dependências da M07 | Concluída |
+| Demonstração com a biblioteca | Concluída |
+| Documentação técnica | Em finalização |
+| Commit e envio ao GitHub | Pendente |
+
+### Próxima ação
+
+Finalizar a documentação técnica da M09, revisar os arquivos modificados e realizar o commit e o envio ao repositório compartilhado.
+
+A próxima missão será destinada à implementação da persistência de dados em arquivos, conforme previsto no enunciado do projeto.

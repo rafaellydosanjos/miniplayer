@@ -325,3 +325,233 @@ Invariantes da LSE: lista vazia tem `inicio == NULL`, `fim == NULL` e `tamanho =
 | Desenfileirar / frente | O(1) | O(1) |
 | Inserir ordenado / remover por chave (pior caso) | O(n) | O(n) |
 | Destruir | O(n) | O(n) |
+## M09 — Integração da fila de reprodução ao player
+
+### Objetivo
+
+Na missão M09, o controlador de reprodução foi ampliado com a integração do TAD Fila, desenvolvido na missão M08. Essa integração permite organizar músicas que serão reproduzidas posteriormente, seguindo a política FIFO (First In, First Out).
+
+As funcionalidades de histórico e avanço desenvolvidas na M07 foram preservadas, mantendo a independência entre as estruturas responsáveis pela navegação e pela fila de reprodução.
+
+### Representação interna do player
+
+A estrutura privada do player, localizada no arquivo `src/player.c`, passou a possuir quatro campos:
+
+```c
+struct player {
+    t_musica *atual;
+    t_pilha *historico;
+    t_pilha *avanco;
+    t_fila *fila;
+};
+```
+
+| Campo | Responsabilidade |
+|---|---|
+| `atual` | Referência à música que está sendo reproduzida. |
+| `historico` | Pilha de músicas reproduzidas anteriormente. |
+| `avanco` | Pilha de músicas disponíveis para avanço na navegação. |
+| `fila` | Fila de músicas programadas para reprodução posterior. |
+
+A representação permanece privada, preservando o encapsulamento do TAD Player.
+
+### Diagrama de dependências
+
+```text
+              Player
+                 |
+    +------------+------------+
+    |            |            |
+ Historico     Avanco        Fila
+  (Pilha)      (Pilha)       (FIFO)
+    |            |            |
+    +------------+------------+
+                 |
+                LSE
+                 |
+               t_elem
+```
+
+O player também mantém referências para estruturas do tipo `t_musica`.
+
+O módulo `player` utiliza exclusivamente as interfaces públicas dos módulos `pilha`, `fila` e `musica`, sem acessar diretamente os nós ou os campos internos da LSE.
+
+### Novas operações
+
+Foram acrescentadas três operações à interface pública do player, no arquivo `include/player.h`:
+
+```c
+int player_enfileirar(t_player *p, t_musica *m);
+t_musica *player_proxima(const t_player *p);
+int player_proximo(t_player *p);
+```
+
+| Operação | Responsabilidade |
+|---|---|
+| `player_enfileirar` | Inserir uma referência de música no final da fila. |
+| `player_proxima` | Consultar a primeira música da fila sem removê-la. |
+| `player_proximo` | Reproduzir a primeira música da fila e removê-la após o sucesso da reprodução. |
+
+A implementação reutiliza as operações existentes dos TADs, evitando duplicação de código.
+
+### Decisões técnicas
+
+#### Reutilização do TAD Fila
+
+A fila de reprodução foi implementada por composição, utilizando uma instância de `t_fila` dentro do player.
+
+As operações delegam suas responsabilidades às funções públicas da fila:
+
+| Operação do player | Operação utilizada |
+|---|---|
+| Criação da fila | `fila_criar` |
+| Enfileirar música | `fila_enfileirar` |
+| Consultar próxima música | `fila_frente` |
+| Remover música da fila | `fila_desenfileirar` |
+| Destruir fila | `fila_destruir` |
+
+Essa decisão permite aproveitar a otimização realizada na M08, na qual a inserção no final da LSE passou a apresentar complexidade O(1).
+
+#### Independência entre fila e navegação
+
+A fila de reprodução não substitui as pilhas de histórico e avanço.
+
+As operações `player_anterior` e `player_avancar` continuam responsáveis exclusivamente pela navegação entre músicas reproduzidas, sem consumir elementos da fila.
+
+A operação `player_reproduzir` também não remove automaticamente músicas da fila, mesmo quando a música selecionada está enfileirada.
+
+A remoção de uma música da fila ocorre por meio de `player_proximo`, após a reprodução bem-sucedida.
+
+#### Reutilização da operação de reprodução
+
+A função `player_proximo` consulta a primeira música da fila e utiliza `player_reproduzir` para realizar a transição.
+
+A sequência de execução é:
+
+1. Verificar se o player é válido.
+2. Consultar a primeira música da fila.
+3. Verificar se existe uma música disponível.
+4. Tentar reproduzir a música utilizando `player_reproduzir`.
+5. Remover a música da fila somente após o sucesso da reprodução.
+
+Essa abordagem preserva as regras de histórico, avanço e tratamento de referências repetidas estabelecidas na M07.
+
+Caso a reprodução falhe, a música permanece na fila e o estado anterior é preservado.
+
+#### Tratamento de músicas repetidas
+
+A fila permite armazenar múltiplas referências para uma mesma música.
+
+Quando a próxima música da fila corresponde à música atual, a operação de reprodução retorna sucesso sem criar uma entrada adicional no histórico.
+
+Nesse caso, `player_proximo` consome uma ocorrência da música enfileirada, preservando as regras existentes de navegação.
+
+### Exemplo de funcionamento
+
+Considerando três músicas A, B e C, com as pilhas representadas da base para o topo e a fila da frente para o final:
+
+| Operação | Histórico | Atual | Avanço | Fila |
+|---|---|---|---|---|
+| Estado inicial | — | — | — | — |
+| Reproduzir A | — | A | — | — |
+| Enfileirar B | — | A | — | B |
+| Enfileirar C | — | A | — | B, C |
+| Consultar próxima | — | A | — | B, C |
+| Próximo | A | B | — | C |
+| Anterior | — | A | B | C |
+| Próximo | A | C | — | — |
+| Avançar | A | C | — | — |
+
+Na última operação, o avanço retorna 0, pois a reprodução de C estabelece uma nova sequência de navegação e elimina o avanço anteriormente disponível.
+
+A consulta à próxima música não modifica nenhuma estrutura.
+
+### Gerenciamento de memória
+
+O player é responsável pela alocação e liberação de sua estrutura de controle, das duas pilhas e da fila de reprodução.
+
+Durante a criação, caso a alocação da fila falhe, as pilhas anteriormente criadas são destruídas e a memória do player é liberada.
+
+As músicas continuam pertencendo ao componente responsável por sua criação, como a biblioteca de músicas.
+
+O player armazena apenas referências emprestadas, sem copiar ou assumir a propriedade das músicas.
+
+Durante a destruição do player, as estruturas são liberadas utilizando callbacks nulos:
+
+```c
+pilha_destruir(p->historico, NULL);
+pilha_destruir(p->avanco, NULL);
+fila_destruir(p->fila, NULL);
+free(p);
+```
+
+Dessa forma, as músicas não são destruídas pelo player, evitando a liberação indevida de cargas compartilhadas.
+
+A biblioteca deve permanecer válida enquanto suas músicas estiverem sendo utilizadas pelo player.
+
+### Invariantes
+
+A integração da fila preserva as seguintes propriedades:
+
+- Um player criado com sucesso possui duas pilhas e uma fila válidas.
+- A música atual pode ser NULL quando nenhuma música foi reproduzida.
+- As pilhas e a fila não armazenam referências nulas de músicas.
+- A fila mantém a política FIFO.
+- O histórico e o avanço mantêm a política LIFO.
+- A consulta à próxima música não modifica a fila.
+- As operações de navegação não consomem elementos da fila.
+- A remoção da próxima música ocorre somente após uma reprodução bem-sucedida.
+- As músicas permanecem sob responsabilidade de seu proprietário.
+- Diferentes instâncias do player possuem estruturas independentes.
+- As invariantes estruturais da LSE estabelecidas na M08 permanecem preservadas.
+
+### Complexidade das operações
+
+| Operação | Complexidade de tempo |
+|---|---|
+| `player_criar` | O(1) |
+| `player_atual` | O(1) |
+| `player_enfileirar` | O(1) |
+| `player_proxima` | O(1) |
+| `player_proximo` — melhor caso | O(1) |
+| `player_proximo` — pior caso | O(k) |
+| `player_reproduzir` — pior caso | O(k) |
+| `player_anterior` | O(1) |
+| `player_avancar` | O(1) |
+| `player_destruir` | O(h + k + f + 1) |
+
+Onde:
+
+- `h` representa a quantidade de elementos no histórico.
+- `k` representa a quantidade de elementos na pilha de avanço.
+- `f` representa a quantidade de elementos na fila.
+
+A operação `player_proximo` pode apresentar complexidade O(k) porque reutiliza `player_reproduzir`, que pode precisar esvaziar a pilha de avanço.
+
+A inserção na fila apresenta complexidade O(1) devido à utilização do ponteiro `fim` implementado na LSE durante a M08.
+
+O espaço auxiliar das operações individuais é O(1), enquanto o armazenamento total das estruturas do player é O(h + k + f + 1).
+
+### Demonstração com a biblioteca
+
+Foi criado o arquivo `missoes/M09/demo_m09.c` para demonstrar a integração entre os módulos `musica`, `lse`, `pilha`, `fila` e `player`.
+
+A demonstração utiliza uma LSE como biblioteca de músicas, contendo três músicas alocadas dinamicamente.
+
+O player recebe referências para essas músicas e executa operações de reprodução, enfileiramento, navegação e consumo da fila.
+
+Ao final, o player é destruído antes da biblioteca. A quantidade de elementos da biblioteca permanece igual a três, e as músicas são posteriormente liberadas por meio do callback `musica_destruir`.
+
+A demonstração foi compilada e executada com sucesso.
+
+### Compatibilidade com as missões anteriores
+
+Durante os testes de regressão, foi identificada a necessidade de atualizar as dependências do arquivo `missoes/M07/Makefile.incremental`.
+
+Foram acrescentados os arquivos `src/musica.c`, `src/fila.c` e `include/fila.h`, permitindo a compilação do teste da M07 com a implementação atual do player.
+
+Nenhuma regra de funcionamento ou teste da M07 precisou ser alterado.
+
+Após a correção, os testes das missões M01 a M09 foram executados e aprovados.
+
+A arquitetura mantém a separação de responsabilidades, o encapsulamento dos TADs e a reutilização das estruturas desenvolvidas anteriormente.

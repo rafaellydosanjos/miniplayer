@@ -936,3 +936,347 @@ Invariantes: nunca há NULL nas pilhas; a mesma música pode aparecer em posiç�
 Ambiguidade conhecida: a LSE aceita carga NULL, mas NULL também indica fila vazia. Por isso os testes da fila usam só cargas não nulas.
 
 Contratos da LSE inalterados. Acrescentado apenas o invariante do ponteiro `fim`, descrito em arquitetura.md.
+## M09 — Contratos da integração da fila de reprodução
+
+Na missão M09, o TAD Player foi ampliado com a integração do TAD Fila, permitindo o gerenciamento de músicas programadas para reprodução posterior.
+
+As operações desenvolvidas na M07 permanecem disponíveis, preservando os contratos de reprodução, histórico e avanço. A fila utiliza a política FIFO e mantém referências emprestadas para músicas pertencentes à biblioteca.
+
+### Função `player_enfileirar`
+
+**Nome e assinatura:**
+
+```c
+int player_enfileirar(t_player *p, t_musica *m);
+```
+
+**Pré-condições:**
+
+- O parâmetro `p` deve apontar para um player válido.
+- O parâmetro `m` deve apontar para uma música válida e não nula.
+- A música deve permanecer válida enquanto estiver sendo referenciada pelo player.
+- Deve existir memória disponível para a criação de um novo nó na fila.
+
+**Pós-condições:**
+
+- A referência da música é inserida no final da fila de reprodução.
+- Os elementos anteriormente enfileirados mantêm sua ordem relativa.
+- A música atual permanece inalterada.
+- As pilhas de histórico e avanço permanecem inalteradas.
+- Referências repetidas para uma mesma música são permitidas.
+- Em caso de falha, o estado anterior permanece inalterado.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1`.
+- Falha: retorna `0` quando o player ou a música é `NULL`, ou quando ocorre falha na inserção.
+
+**Quem aloca/libera a memória:**
+
+- A função utiliza `fila_enfileirar`, que delega a inserção à LSE.
+- A alocação do novo nó é realizada pela lista interna da fila.
+- A música não é copiada nem alocada novamente.
+- O nó será liberado durante o consumo da fila ou a destruição do player.
+- A responsabilidade pela memória da música permanece com a biblioteca ou seu proprietário.
+
+**Invariantes preservadas:**
+
+- A política FIFO é preservada.
+- A fila não armazena referências nulas de músicas.
+- A ordem relativa dos elementos anteriormente enfileirados é mantida.
+- O histórico, o avanço e a música atual permanecem inalterados.
+- O encapsulamento dos TADs é preservado.
+- As invariantes estruturais da LSE permanecem válidas.
+
+**Testes associados:**
+
+- M09 — Enfileiramento de músicas distintas.
+- M09 — Enfileiramento de referências duplicadas.
+- M09 — Enfileiramento com player `NULL`.
+- M09 — Enfileiramento de música `NULL`.
+- M09 — Preservação da música atual após enfileiramento.
+- M09 — Independência entre diferentes instâncias do player.
+- Arquivo `missoes/M09/test_m09.c`.
+
+**Complexidade:** O(1).
+
+### Função `player_proxima`
+
+**Nome e assinatura:**
+
+```c
+t_musica *player_proxima(const t_player *p);
+```
+
+**Pré-condições:**
+
+- O parâmetro `p` pode apontar para um player válido ou ser `NULL`.
+- As referências armazenadas na fila devem permanecer válidas.
+
+**Pós-condições:**
+
+- A referência da primeira música da fila é consultada.
+- Nenhuma música é removida.
+- A ordem e a quantidade de elementos da fila permanecem inalteradas.
+- A música atual e as pilhas de navegação permanecem inalteradas.
+
+**Valor de retorno em sucesso/falha:**
+
+- Fila não vazia: retorna a referência da primeira música enfileirada.
+- Fila vazia: retorna `NULL`.
+- Player `NULL`: retorna `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- A função não realiza alocação nem liberação de memória.
+- A consulta é realizada por meio da função `fila_frente`.
+- A referência retornada é emprestada.
+- A propriedade da música permanece com a biblioteca ou seu proprietário.
+
+**Invariantes preservadas:**
+
+- A política FIFO permanece preservada.
+- Nenhum elemento é inserido ou removido.
+- A ordem da fila permanece inalterada.
+- O histórico e o avanço não são modificados.
+- A música atual permanece inalterada.
+
+**Testes associados:**
+
+- M09 — Consulta da próxima música em fila vazia.
+- M09 — Consulta com player `NULL`.
+- M09 — Consulta após enfileiramento.
+- M09 — Consultas consecutivas sem remoção.
+- M09 — Consulta após consumo de uma música.
+- M09 — Preservação da fila durante a navegação.
+- Arquivo `missoes/M09/test_m09.c`.
+
+**Complexidade:** O(1).
+
+### Função `player_proximo`
+
+**Nome e assinatura:**
+
+```c
+int player_proximo(t_player *p);
+```
+
+**Pré-condições:**
+
+- O parâmetro `p` deve apontar para um player válido para que a reprodução seja realizada.
+- A fila deve possuir pelo menos uma referência válida de música.
+- Quando necessário, deve existir memória disponível para inserir a música atual no histórico.
+
+**Pós-condições:**
+
+- A primeira música da fila é consultada antes de qualquer remoção.
+- A música consultada é encaminhada à função `player_reproduzir`.
+- Após o sucesso da reprodução, exatamente uma entrada é removida da frente da fila.
+- A música reproduzida passa a ser a música atual.
+- Quando existe uma música atual diferente da próxima, a música anterior é inserida no histórico e o avanço é esvaziado.
+- Na primeira reprodução, nenhuma referência `NULL` é inserida no histórico.
+- Quando a próxima música corresponde à mesma referência da música atual, uma entrada da fila é consumida sem alterar o histórico ou o avanço.
+- Quando a fila está vazia ou a reprodução falha, o estado anterior permanece inalterado.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1` após reproduzir a música e consumir uma entrada da fila.
+- Falha: retorna `0` quando o player é `NULL`, quando a fila está vazia ou quando a reprodução não pode ser concluída.
+
+**Quem aloca/libera a memória:**
+
+- A função pode realizar indiretamente a alocação de um nó no histórico por meio de `player_reproduzir`.
+- A função `fila_desenfileirar` libera o nó correspondente à entrada consumida.
+- Quando a música atual é substituída por uma referência diferente, os nós existentes na pilha de avanço são liberados.
+- Nenhuma estrutura de música é liberada durante essas operações.
+- A propriedade das músicas permanece com a biblioteca ou seu proprietário.
+
+**Invariantes preservadas:**
+
+- A política FIFO é preservada.
+- A política LIFO das pilhas permanece preservada.
+- Exatamente uma entrada é consumida em cada execução bem-sucedida.
+- Nenhuma entrada é consumida quando a reprodução falha.
+- As pilhas e a fila não armazenam referências nulas de músicas.
+- A primeira reprodução não insere `NULL` no histórico.
+- A reprodução da mesma referência não cria uma entrada adicional no histórico.
+- As referências restantes na fila mantêm sua ordem relativa.
+- O encapsulamento dos TADs permanece preservado.
+
+**Testes associados:**
+
+- M09 — Reprodução seguindo a ordem FIFO.
+- M09 — Reprodução com fila vazia.
+- M09 — Reprodução com player `NULL`.
+- M09 — Primeira reprodução a partir da fila.
+- M09 — Consumo de referências duplicadas.
+- M09 — Integração com histórico e avanço.
+- M09 — Invalidação do avanço após reprodução de uma música diferente.
+- M09 — Preservação da fila durante seleção direta e navegação.
+- Arquivo `missoes/M09/test_m09.c`.
+
+**Complexidade:** O(k + 1), em que `k` representa a quantidade de entradas na pilha de avanço que precisam ser removidas. Quando não é necessário esvaziar o avanço, a operação apresenta complexidade O(1).
+
+### Atualização da função `player_criar`
+
+**Nome e assinatura:**
+
+```c
+t_player *player_criar(void);
+```
+
+**Pré-condições:**
+
+- Nenhum argumento é necessário.
+- Deve existir memória disponível para a criação do player, das duas pilhas e da fila.
+
+**Pós-condições:**
+
+- Uma nova estrutura de controle do player é criada.
+- A música atual é inicializada com `NULL`.
+- A pilha de histórico é criada vazia.
+- A pilha de avanço é criada vazia.
+- A fila de reprodução é criada vazia.
+- Em caso de falha durante a criação, todos os recursos anteriormente alocados são liberados.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna um ponteiro válido para o player criado.
+- Falha: retorna `NULL`.
+
+**Quem aloca/libera a memória:**
+
+- A função aloca a estrutura de controle do player utilizando `malloc`.
+- As pilhas são alocadas por meio de `pilha_criar`.
+- A fila é alocada por meio de `fila_criar`.
+- Os recursos devem ser liberados posteriormente por `player_destruir`.
+- Em caso de falha de criação, a própria função libera os recursos já alocados.
+
+**Invariantes preservadas:**
+
+- Um player criado com sucesso possui duas pilhas e uma fila válidas.
+- Todas as estruturas encontram-se inicialmente vazias.
+- Cada instância possui suas próprias estruturas de controle.
+- Nenhuma música é alocada durante a criação do player.
+
+**Testes associados:**
+
+- M09 — Criação do player.
+- M09 — Verificação da fila inicialmente vazia.
+- M09 — Verificação da ausência de música atual.
+- M09 — Criação de players independentes.
+- M07 — Testes de regressão da criação do controlador.
+
+**Complexidade:** O(1).
+
+### Atualização da função `player_destruir`
+
+**Nome e assinatura:**
+
+```c
+void player_destruir(t_player *p);
+```
+
+**Pré-condições:**
+
+- O parâmetro pode apontar para um player válido, ainda não destruído, ou ser `NULL`.
+
+**Pós-condições:**
+
+- A pilha de histórico é destruída.
+- A pilha de avanço é destruída.
+- A fila de reprodução é destruída.
+- A estrutura de controle do player é liberada.
+- As músicas referenciadas não são destruídas.
+- Quando o parâmetro é `NULL`, nenhuma operação é realizada.
+
+**Valor de retorno em sucesso/falha:**
+
+- A função não possui valor de retorno (`void`).
+
+**Quem aloca/libera a memória:**
+
+- A função `pilha_destruir` libera as duas pilhas e seus respectivos nós.
+- A função `fila_destruir` libera a fila e seus respectivos nós.
+- A estrutura de controle do player é liberada utilizando `free`.
+- As funções destrutoras recebem `NULL` como callback, impedindo a liberação das músicas referenciadas.
+- A biblioteca permanece responsável pela destruição das músicas que possui.
+
+**Invariantes preservadas:**
+
+- A separação de responsabilidades entre as estruturas é mantida.
+- As músicas não são liberadas pelo player.
+- A destruição de uma instância não modifica outras instâncias independentes.
+- Após a destruição, o player deixa de existir e não deve mais ser acessado.
+
+**Testes associados:**
+
+- M09 — Destruição do player após operações de reprodução.
+- M09 — Destruição com músicas ainda enfileiradas.
+- M09 — Preservação das músicas referenciadas.
+- M09 — Independência entre instâncias.
+- M09 — Demonstração com biblioteca de músicas.
+- M07 — Testes de regressão da destruição do controlador.
+
+**Complexidade:** O(h + a + q + 1), em que `h` representa a quantidade de entradas no histórico, `a` representa a quantidade de entradas no avanço e `q` representa a quantidade de entradas na fila.
+
+### Preservação dos contratos da M07
+
+As operações anteriormente implementadas mantêm seus contratos, com as seguintes garantias adicionais relacionadas à fila:
+
+| Operação | Comportamento em relação à fila |
+|---|---|
+| `player_reproduzir` | Não insere nem remove elementos da fila. |
+| `player_anterior` | Não consome elementos da fila. |
+| `player_avancar` | Não consome elementos da fila. |
+| `player_atual` | Não modifica a fila. |
+| `player_criar` | Cria uma fila inicialmente vazia. |
+| `player_destruir` | Libera a fila sem destruir as músicas. |
+
+A seleção direta de uma música não remove suas ocorrências da fila. Portanto, uma mesma música pode estar sendo reproduzida e permanecer enfileirada para reprodução posterior.
+
+### Tratamento de falhas e preservação do estado
+
+A implementação da função `player_proximo` utiliza a seguinte ordem de operações:
+
+1. Verificar a validade do player.
+2. Consultar a primeira música da fila.
+3. Verificar se existe uma música disponível.
+4. Tentar reproduzir a música.
+5. Remover a entrada da fila somente após o sucesso da reprodução.
+
+Caso a inserção da música atual no histórico falhe por falta de memória, a função `player_reproduzir` retorna `0` antes de modificar a música atual ou esvaziar o avanço.
+
+Consequentemente, `player_proximo` também retorna `0` sem remover a música enfileirada.
+
+Essa ordem garante, conforme a implementação, a preservação do estado anterior em caso de falha de reprodução.
+
+Os testes incrementais da M09 não simulam falhas de alocação. Portanto, essa garantia é fundamentada na análise da ordem das operações do código, e não em testes de injeção de falhas.
+
+### Invariantes gerais do player na M09
+
+- A música atual pode ser `NULL` quando nenhuma música foi reproduzida.
+- O histórico e o avanço são estruturas independentes.
+- A fila de reprodução é independente das pilhas de navegação.
+- As pilhas seguem a política LIFO.
+- A fila segue a política FIFO.
+- As pilhas e a fila não armazenam referências nulas de músicas.
+- Referências duplicadas são permitidas.
+- As músicas são armazenadas por referência, sem transferência de propriedade.
+- Nenhuma música é destruída pelo player.
+- A fila é consumida somente após uma reprodução bem-sucedida por meio de `player_proximo`.
+- As invariantes da LSE, incluindo a manutenção do ponteiro `fim`, permanecem preservadas.
+
+### Validação dos contratos
+
+Os contratos da M09 foram avaliados por meio do arquivo `missoes/M09/test_m09.c`, contemplando os cenários de integração e os casos de limite.
+
+Também foram executados os testes de regressão das missões M01 a M08, verificando a compatibilidade das funcionalidades anteriores com a integração da fila.
+
+A demonstração implementada no arquivo `missoes/M09/demo_m09.c` complementou os testes, utilizando uma biblioteca de músicas alocadas dinamicamente e verificando a manutenção da quantidade de músicas na biblioteca após a destruição do player.
+
+Os testes das missões M01 a M09 e a demonstração foram executados com sucesso.
+
+Não foram realizados testes específicos de injeção de falhas de alocação ou análise instrumental de vazamentos de memória.
+
+A implementação preserva os contratos anteriores, o encapsulamento dos TADs, a independência das estruturas e a propriedade das músicas pela biblioteca.
