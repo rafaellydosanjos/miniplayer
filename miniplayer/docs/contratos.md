@@ -1280,3 +1280,19 @@ Os testes das missões M01 a M09 e a demonstração foram executados com sucesso
 Não foram realizados testes específicos de injeção de falhas de alocação ou análise instrumental de vazamentos de memória.
 
 A implementação preserva os contratos anteriores, o encapsulamento dos TADs, a independência das estruturas e a propriedade das músicas pela biblioteca.
+
+## M10 — Contratos da persistência
+
+- `biblioteca_salvar(biblioteca, caminho)`: devolve 1 se todas as escritas e o fechamento tiverem sucesso; 0 em erro. Argumentos NULL ou caminho vazio são inválidos. Não modifica a lista nem as músicas.
+- `biblioteca_carregar(caminho)`: devolve uma nova lista proprietária das músicas, ou NULL em qualquer erro, inclusive arquivo inexistente. Arquivo vazio válido devolve lista vazia. Caminho NULL ou vazio é inválido.
+
+Pré-condição de salvar: a biblioteca contém referências válidas a músicas, sem cargas NULL. Não há exigência de unicidade de IDs.
+
+Regras do formato: título e artista com 1 a 79 bytes, sem `;`, CR, LF ou NUL. Inteiros dentro do intervalo de `int`, em decimal, com sinal opcional e sem espaços; a duração não pode ser negativa. Aceita LF, CRLF e última linha sem quebra. Rejeita linhas vazias, campos extras ou ausentes, números inválidos ou fora do intervalo, e linhas longas. Não trunca campos.
+
+Garantias de erro:
+- Salvar valida todos os registros antes de abrir o arquivo com `"w"`. Se algum registro for inválido, o arquivo anterior fica intacto.
+- Um erro de E/S durante a escrita pode deixar um arquivo parcial. A substituição atômica é uma extensão opcional que não foi feita.
+- Carregar, em qualquer erro, fecha o arquivo e destrói a lista parcial com `musica_destruir`. Se a inserção de uma música falhar, ela é destruída antes, porque ainda não pertencia à lista.
+
+Limite conhecido: não é possível guardar título ou artista que contenham `;`.

@@ -555,3 +555,22 @@ Nenhuma regra de funcionamento ou teste da M07 precisou ser alterado.
 Após a correção, os testes das missões M01 a M09 foram executados e aprovados.
 
 A arquitetura mantém a separação de responsabilidades, o encapsulamento dos TADs e a reutilização das estruturas desenvolvidas anteriormente.
+
+## M10 — Persistência da biblioteca
+
+O módulo `persistencia` (`include/persistencia.h` e `src/persistencia.c`) salva a biblioteca em arquivo textual e a reconstrói em outra execução. Só a biblioteca é persistida: a fila, o histórico e a música atual não são. Não são gravados ponteiros, nós nem imagens binárias de structs. A LSE e o player não foram alterados.
+
+Formato: uma música por linha, na ordem da lista, com quatro campos separados por `;`:
+
+    1;Aquarela;Toquinho;240
+    2;Asa Branca;Luiz Gonzaga;180
+
+Campos: id (int decimal, pode ser negativo), título, artista e duração em segundos (int decimal, não negativo). Não há cabeçalho. Arquivo de zero bytes representa biblioteca vazia. Ordem e duplicatas são preservadas.
+
+Salvar usa `lse_percorrer` duas vezes: uma para validar todos os registros, antes de abrir o arquivo, e outra para escrever. Como o callback da LSE recebe só a carga, há um contexto privado e temporário (`FILE*` e indicador de erro), reinicializado a cada chamada. A solução é sequencial: não é reentrante nem thread-safe.
+
+Carregar lê caractere a caractere, o que permite contar bytes e detectar NUL embutido e linhas longas (buffer de 256 bytes). Cada linha é separada em quatro campos sem perder campos vazios, validada e só então vira `t_musica` por `musica_criar`. A inserção usa `lse_inserir_fim`, que é O(1) desde a M08.
+
+Propriedade da memória: `biblioteca_carregar` devolve uma lista nova que é dona das músicas. Na aplicação, a nova biblioteca é carregada antes de substituir a antiga. Se a carga falhar, biblioteca e player antigos são preservados. Se tiver sucesso, o novo player é criado antes de descartar o antigo, e o player antigo é destruído antes de liberar as músicas da biblioteca antiga. Ao sair, destrói-se o player antes da biblioteca.
+
+Complexidade: tempo O(n) para n músicas de tamanho limitado. Salvar percorre a lista duas vezes, o que continua O(n). Carregar faz n inserções no fim em O(1). Memória auxiliar O(1) além da lista carregada, porque o buffer de linha tem tamanho fixo.

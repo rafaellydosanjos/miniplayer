@@ -635,3 +635,26 @@ Todos os testes incluídos no alvo agregado foram aprovados. As missões M01 e M
 Esta atualização complementa os registros anteriores, confirmando que o comando agregado foi configurado e executado com sucesso.
 
 **Status final dos testes: aprovado.**
+
+## M10 — Relatório de testes
+
+Comando: gcc -std=c11 -Wall -Wextra -Wpedantic -Iinclude src/lse.c src/musica.c src/persistencia.c missoes/M10/test_m10.c -o test_m10
+
+Resultado: "M10: testes passaram"
+
+| Caso | O que verifica |
+|---|---|
+| lista vazia | salvar e carregar devolvem lista vazia |
+| três músicas com duplicata | ordem preservada, primeira linha do arquivo exata, dados idênticos |
+| CRLF e última linha sem quebra | aceitos no carregar |
+| nove entradas inválidas | duração negativa, id não numérico, título vazio, campo extra, campo ausente, número fora do intervalo, linha vazia, número inválido no meio, lixo após o número |
+| linha com 300 bytes | rejeitada por exceder o limite |
+| NUL embutido | rejeitado |
+| título com `;` | salvar devolve 0 e o arquivo antigo fica intacto |
+| argumentos NULL | salvar e carregar rejeitam |
+| arquivo inexistente | carregar devolve NULL |
+| teste próprio | id negativo, título com 79 bytes e duração 0 sobrevivem à ida e volta sem truncar |
+
+Demonstração: `demo_m10 salvar` seguido de `demo_m10 carregar` em outra execução reconstrói a mesma biblioteca.
+
+Limitação: os testes não injetam falhas de alocação nem de escrita tardia.

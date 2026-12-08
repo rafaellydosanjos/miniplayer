@@ -748,3 +748,11 @@ O identificador do commit será registrado após a conclusão do versionamento.
 Finalizar a documentação técnica da M09, revisar os arquivos modificados e realizar o commit e o envio ao repositório compartilhado.
 
 A próxima missão será destinada à implementação da persistência de dados em arquivos, conforme previsto no enunciado do projeto.
+
+## M10 — Diário de bordo
+
+- Data: 08/12/2026
+- Etapa A (salvar): implementados `biblioteca_salvar` e dois percursos com contexto privado, um de validação (antes do `fopen`) e um de escrita. Cada `fprintf` e o `fclose` têm o retorno verificado.
+- Etapa B (carregar): leitura por caracteres com `fgetc` para detectar NUL e linhas longas. A conversão de inteiros usa `strtol` com verificação de intervalo e de consumo integral. Limpeza em erro com `musica_destruir`.
+- Problemas: o teste grava em `build/m10_teste.txt`, então foi preciso criar a pasta `build`. A linha do gcc da demonstração precisou incluir `src/fila.c`, porque o player passou a usar a fila na M09.
+- Verificação: `test_m10` passou, o teste próprio passou, a demonstração salvou e recarregou em duas execuções, e os testes das missões anteriores continuam passando.
