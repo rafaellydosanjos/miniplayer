@@ -756,3 +756,331 @@ A próxima missão será destinada à implementação da persistência de dados 
 - Etapa B (carregar): leitura por caracteres com `fgetc` para detectar NUL e linhas longas. A conversão de inteiros usa `strtol` com verificação de intervalo e de consumo integral. Limpeza em erro com `musica_destruir`.
 - Problemas: o teste grava em `build/m10_teste.txt`, então foi preciso criar a pasta `build`. A linha do gcc da demonstração precisou incluir `src/fila.c`, porque o player passou a usar a fila na M09.
 - Verificação: `test_m10` passou, o teste próprio passou, a demonstração salvou e recarregou em duas execuções, e os testes das missões anteriores continuam passando.
+---
+
+## Missão M11 — Integração Final do MiniPlayer
+
+**Data:** 09/12/2026.
+
+### Integrantes e papéis
+
+- Luiza dos Santos Costa.
+- Rafaelly Barreto dos Anjos.
+
+Ambas participaram da programação, dos testes e da elaboração da documentação técnica, mantendo a organização colaborativa da dupla.
+
+### Objetivo
+
+Integrar todas as funcionalidades desenvolvidas nas missões M01 a M10 em uma aplicação executável e interativa, permitindo que o usuário gerencie uma biblioteca de músicas, realize reproduções simuladas, utilize o histórico e a fila de reprodução e salve ou carregue os dados por meio de arquivos.
+
+Além disso, buscamos verificar a integração entre os TADs, a preservação dos contratos anteriores e o gerenciamento adequado da memória.
+
+### O que implementamos
+
+- Atualização do arquivo `src/main.c`.
+- Implementação de um menu interativo no terminal.
+- Cadastro de músicas.
+- Listagem da biblioteca.
+- Busca de músicas por identificador.
+- Reprodução simulada de músicas.
+- Consulta da música atual.
+- Inserção de músicas na fila de reprodução.
+- Consulta da próxima música da fila.
+- Reprodução da próxima música.
+- Navegação para a música anterior.
+- Avanço no histórico de reprodução.
+- Salvamento da biblioteca em arquivo.
+- Carregamento da biblioteca a partir de arquivo.
+- Validação das entradas fornecidas pelo usuário.
+- Tratamento de arquivos inexistentes e inválidos.
+- Preservação da sessão em caso de falha no carregamento.
+- Atualização do Makefile principal.
+- Implementação de um teste próprio de caso limite.
+- Execução dos testes de integração e regressão.
+- Execução dos testes com sanitizadores.
+- Atualização da documentação técnica.
+
+### Decisões técnicas e justificativas
+
+#### Integração dos módulos
+
+Decidimos concentrar a interação com o usuário no arquivo `src/main.c`, mantendo as funcionalidades específicas nos respectivos módulos.
+
+A aplicação utiliza as interfaces públicas dos TADs Música, LSE, Pilha, Fila, Player e Persistência, sem acessar diretamente suas representações internas.
+
+Essa abordagem preserva o encapsulamento, evita a duplicação de código e facilita a manutenção do sistema.
+
+#### Organização do menu
+
+O menu foi desenvolvido utilizando uma estrutura de repetição responsável por manter a aplicação em funcionamento até que o usuário escolha a opção de encerramento.
+
+As operações são selecionadas por meio de uma estrutura `switch`, permitindo organizar as funcionalidades de maneira clara e independente.
+
+As entradas são recebidas utilizando funções auxiliares de leitura, com verificações de tamanho e conversão numérica.
+
+#### Propriedade das músicas
+
+Mantivemos a biblioteca como única proprietária das músicas cadastradas.
+
+O player, o histórico, o avanço e a fila armazenam apenas referências emprestadas para essas músicas.
+
+Essa decisão evita a criação de cópias desnecessárias e reduz o risco de liberação duplicada de memória.
+
+#### Carregamento seguro da biblioteca
+
+Uma decisão importante foi não destruir imediatamente a biblioteca existente quando o usuário solicita o carregamento de um arquivo.
+
+O carregamento segue a seguinte sequência:
+
+1. Tentar carregar uma nova biblioteca.
+2. Verificar se o carregamento foi bem-sucedido.
+3. Criar um novo player.
+4. Verificar se o novo player foi criado corretamente.
+5. Destruir o player anterior.
+6. Destruir a biblioteca anterior.
+7. Substituir as estruturas antigas pelas novas.
+
+Caso o carregamento ou a criação do novo player falhe, os recursos temporários são liberados quando necessário e a sessão anterior permanece preservada.
+
+Essa estratégia evita a perda da biblioteca e das informações de reprodução em caso de erro.
+
+#### Encerramento seguro da aplicação
+
+Ao encerrar a aplicação, o player é destruído antes da biblioteca.
+
+Essa ordem é necessária porque o player mantém referências para músicas pertencentes à biblioteca.
+
+Após a destruição do player, a biblioteca é destruída utilizando o callback `musica_destruir`, responsável pela liberação das músicas.
+
+### Problemas encontrados e soluções
+
+#### Problema 1 — Compilação da aplicação integrada
+
+O Makefile principal precisava incluir todos os módulos utilizados pela aplicação.
+
+A solução foi atualizar as dependências do executável para incluir:
+
+- `src/main.c`
+- `src/miniplayer.c`
+- `src/musica.c`
+- `src/lse.c`
+- `src/pilha.c`
+- `src/fila.c`
+- `src/player.c`
+- `src/persistencia.c`
+
+Após essa atualização, a aplicação foi compilada e executada com sucesso.
+
+#### Problema 2 — Preservação da sessão durante falhas
+
+Identificamos a necessidade de impedir que um arquivo inválido ou inexistente provocasse a perda das músicas já cadastradas.
+
+A solução foi realizar o carregamento em uma estrutura temporária, substituindo a biblioteca atual somente após a conclusão bem-sucedida da operação.
+
+O comportamento foi validado por meio de testes manuais com arquivos inválidos e inexistentes.
+
+#### Problema 3 — Execução dos sanitizadores
+
+Durante a primeira tentativa de execução dos sanitizadores, ocorreram erros de ligação relacionados às bibliotecas `libasan` e `libubsan` no ambiente de compilação.
+
+A execução inicial não pôde ser concluída.
+
+Posteriormente, a execução dos testes com sanitizadores foi realizada com sucesso, conforme o resultado informado durante a validação da missão.
+
+### Evidências de testes
+
+#### Compilação da aplicação
+
+Comando utilizado:
+
+`make -B all`
+
+Resultado: compilação concluída com sucesso.
+
+Comando de execução no PowerShell:
+
+`.\build\miniplayer.exe`
+
+Resultado: aplicação iniciada corretamente, apresentando o menu interativo.
+
+#### Teste incremental da M11
+
+Arquivo:
+
+`missoes/M11/test_m11.c`
+
+Comando utilizado:
+
+`make -B -f missoes/M11/Makefile.incremental test_m11`
+
+Resultado registrado:
+
+`M11: integracao aprovada`
+
+#### Teste próprio de caso limite
+
+Foi desenvolvido o arquivo:
+
+`missoes/M11/test_proprio_m11.c`
+
+O teste verifica o comportamento de um player recém-criado, sem músicas reproduzidas e sem elementos na fila ou nas pilhas de navegação.
+
+Foram avaliados os seguintes cenários:
+
+- Consulta da música atual inexistente.
+- Consulta da próxima música em fila vazia.
+- Tentativa de reprodução da próxima música em fila vazia.
+- Tentativa de retornar sem histórico.
+- Tentativa de avançar sem músicas disponíveis.
+- Tentativa de reproduzir uma música nula.
+- Tentativa de enfileirar uma música nula.
+- Preservação do estado vazio após operações inválidas.
+- Destruição do player.
+
+Resultado registrado:
+
+`M11: teste proprio de caso limite aprovado.`
+
+### Testes de regressão
+
+Foram executados os testes gerais e incrementais para verificar a compatibilidade das funcionalidades desenvolvidas nas missões anteriores.
+
+Comandos utilizados:
+
+`make -B test`
+
+`make -B test_missoes`
+
+Resultados:
+
+| Missão | Funcionalidade | Resultado |
+|---|---|---|
+| M01 | TAD Música | Aprovado |
+| M02 | Criação da LSE | Aprovado em execução anterior |
+| M03 | Inserção e percurso | Aprovado |
+| M04 | Busca e remoção | Aprovado |
+| M05 | Inserção ordenada | Aprovado |
+| M06 | TAD Pilha | Aprovado |
+| M07 | Histórico e navegação | Aprovado |
+| M08 | TAD Fila | Aprovado |
+| M09 | Integração da fila | Aprovado |
+| M10 | Persistência | Aprovado |
+| M11 | Integração final | Aprovado |
+
+Os resultados demonstraram que as funcionalidades verificadas pelos testes continuaram funcionando após a integração da aplicação.
+
+### Demonstração prática da aplicação
+
+Para verificar o funcionamento do sistema, foram cadastradas três músicas:
+
+| ID | Título | Artista | Duração |
+|---|---|---|---|
+| 1 | Musica A | Avenged sevenfold | 180 segundos |
+| 2 | Purple rain | Prince | 200 segundos |
+| 3 | Consideration | Rihanna | 200 segundos |
+
+Foram realizadas operações de reprodução, enfileiramento, consulta da próxima música, navegação pelo histórico e avanço.
+
+A sequência permitiu verificar a independência entre a fila de reprodução e as pilhas de navegação.
+
+Também foi verificado que a reprodução de uma música diferente invalida o avanço anteriormente disponível.
+
+### Persistência em duas execuções
+
+Na primeira execução da aplicação:
+
+- Foram cadastradas três músicas.
+- A biblioteca foi salva no arquivo `biblioteca_teste.txt`.
+- A aplicação foi encerrada.
+
+Na segunda execução:
+
+- A aplicação foi iniciada novamente.
+- O arquivo foi carregado.
+- As três músicas foram recuperadas.
+- Os dados e a ordem de armazenamento foram preservados.
+- O player foi reiniciado sem música atual.
+
+O teste demonstrou que a biblioteca pode ser recuperada após o encerramento da aplicação.
+
+### Teste de arquivo inválido
+
+Foi criado o arquivo `biblioteca_invalida.txt`, contendo informações incompatíveis com o formato esperado pelo módulo de persistência.
+
+Com uma biblioteca válida carregada e uma música selecionada para reprodução, foi solicitado o carregamento do arquivo inválido.
+
+A aplicação apresentou a mensagem:
+
+`Erro ao carregar. Sessao atual preservada.`
+
+Após a tentativa de carregamento, foi verificado que a música atual e a biblioteca permaneceram disponíveis.
+
+Também foi realizada uma tentativa de carregamento de um arquivo inexistente, com preservação da biblioteca anterior.
+
+### Sanitizadores
+
+Foram utilizados os sanitizadores AddressSanitizer e UndefinedBehaviorSanitizer, destinados à identificação de problemas de acesso à memória e comportamentos indefinidos.
+
+Comando previsto para a validação:
+
+`make test_m11_san`
+
+Resultado final informado: execução bem-sucedida.
+
+A aprovação dos testes com sanitizadores complementa a validação funcional, embora não represente uma garantia absoluta de ausência de erros em todos os cenários possíveis.
+
+### Aprendizados da missão
+
+Durante a realização da M11, aprofundamos os conhecimentos relacionados a:
+
+- Integração de múltiplos módulos em C.
+- Desenvolvimento de aplicações interativas.
+- Validação de entradas.
+- Manipulação de arquivos.
+- Persistência de dados.
+- Composição de Tipos Abstratos de Dados.
+- Encapsulamento.
+- Gerenciamento de memória dinâmica.
+- Propriedade e compartilhamento de referências.
+- Tratamento de erros.
+- Preservação do estado da aplicação.
+- Testes de integração e regressão.
+- Desenvolvimento de testes próprios.
+- Utilização de sanitizadores.
+- Organização de documentação técnica.
+- Versionamento de projetos.
+
+### Limitações conhecidas
+
+A reprodução realizada pelo MiniPlayer é simulada, não envolvendo a execução de arquivos de áudio.
+
+A busca por identificador retorna a primeira ocorrência correspondente quando existem músicas com IDs repetidos.
+
+A persistência armazena a biblioteca de músicas, mas não mantém o histórico, o avanço, a fila ou a música atual entre diferentes execuções.
+
+### Status
+
+| Atividade | Situação |
+|---|---|
+| Integração dos módulos | Concluída |
+| Menu interativo | Concluído |
+| Cadastro e consulta de músicas | Concluídos |
+| Reprodução simulada | Concluída |
+| Histórico e avanço | Concluídos |
+| Fila de reprodução | Concluída |
+| Persistência em duas execuções | Aprovada |
+| Preservação da sessão em caso de erro | Aprovada |
+| Teste incremental M11 | Aprovado |
+| Teste próprio de caso limite | Aprovado |
+| Testes de regressão | Aprovados |
+| Sanitizadores | Aprovados conforme resultado informado |
+| Gerenciamento de memória | Implementado |
+| Documentação técnica | Em finalização |
+| Commit e envio ao GitHub | Pendente |
+| Ensaio da M12 | Pendente |
+
+### Próxima ação
+
+Finalizar a documentação técnica da missão M11, revisar o checklist de entrega, realizar o commit e enviar os arquivos ao repositório compartilhado no GitHub.
+
+Posteriormente, preparar a demonstração e a apresentação final da missão M12.

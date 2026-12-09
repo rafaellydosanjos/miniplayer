@@ -658,3 +658,621 @@ Resultado: "M10: testes passaram"
 Demonstração: `demo_m10 salvar` seguido de `demo_m10 carregar` em outra execução reconstrói a mesma biblioteca.
 
 Limitação: os testes não injetam falhas de alocação nem de escrita tardia.
+---
+
+## M11 — Relatório de testes da integração final
+
+### Objetivo
+
+Verificar o funcionamento da aplicação integrada do projeto MiniPlayer, garantindo a compatibilidade entre os módulos desenvolvidos nas missões M01 a M10.
+
+Os testes contemplam o funcionamento do menu interativo, o gerenciamento da biblioteca, a reprodução simulada, a navegação pelo histórico, a fila de reprodução, a persistência de dados e o gerenciamento de memória.
+
+Também foram realizados testes de regressão, testes de integração, testes manuais, um teste próprio de caso limite e verificações com sanitizadores.
+
+### Arquivos envolvidos na validação
+
+- `src/main.c`
+- `src/miniplayer.c`
+- `src/musica.c`
+- `src/lse.c`
+- `src/pilha.c`
+- `src/fila.c`
+- `src/player.c`
+- `src/persistencia.c`
+- `missoes/M11/test_m11.c`
+- `missoes/M11/test_proprio_m11.c`
+- `missoes/M11/Makefile.incremental`
+- `Makefile`
+
+### Tabela de testes da M11
+
+| ID | Função ou funcionalidade | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|
+| T68 | Compilação | Compilar todos os módulos | Gerar executável | Executável gerado | Aprovado |
+| T69 | Inicialização | Executar aplicação | Apresentar menu | Menu apresentado | Aprovado |
+| T70 | Cadastro | Inserir três músicas | Armazenar três registros | Três músicas cadastradas | Aprovado |
+| T71 | Listagem | Biblioteca com três músicas | Exibir dados e ordem | Dados conferidos | Aprovado |
+| T72 | Busca integrada | Selecionar música pelo ID 1 | Localizar música correspondente | Música localizada | Aprovado |
+| T73 | Reprodução | Reproduzir música A | Atualizar música atual | Música A reproduzida | Aprovado |
+| T74 | Enfileiramento | Inserir músicas B e C | Preservar ordem FIFO | Inserções confirmadas | Aprovado |
+| T75 | Consulta da fila | Consultar próxima música | Exibir B sem removê-la | Música B exibida | Aprovado |
+| T76 | Próxima música | Consumir primeira entrada | Reproduzir B | Música B reproduzida | Aprovado |
+| T77 | Histórico | Retornar de B para A | Reproduzir A | Música A recuperada | Aprovado |
+| T78 | Independência da fila | Consultar fila após retornar | Preservar música C | Música C preservada | Aprovado |
+| T79 | Avanço | Avançar de A para B | Recuperar B | Música B recuperada | Aprovado |
+| T80 | Nova reprodução | Reproduzir C após retornar para A | Invalidar avanço anterior | Música C reproduzida | Aprovado |
+| T81 | Avanço vazio | Tentar avançar após reprodução de C | Rejeitar operação | Falha esperada confirmada | Aprovado |
+| T82 | Salvamento | Salvar biblioteca com três músicas | Gerar arquivo válido | Arquivo salvo | Aprovado |
+| T83 | Persistência | Encerrar e reiniciar aplicação | Permitir recuperar biblioteca | Biblioteca recuperada | Aprovado |
+| T84 | Ordem dos registros | Listar biblioteca carregada | Preservar ordem original | Ordem preservada | Aprovado |
+| T85 | Dados das músicas | Comparar registros antes e depois | Preservar todos os campos | Dados preservados | Aprovado |
+| T86 | Reinicialização do player | Carregar biblioteca válida | Player sem música atual | Estado inicial confirmado | Aprovado |
+| T87 | Arquivo inexistente | Solicitar carregamento de caminho inexistente | Preservar biblioteca atual | Biblioteca preservada | Aprovado |
+| T88 | Arquivo inválido | Carregar arquivo fora do formato | Rejeitar carregamento | Erro informado | Aprovado |
+| T89 | Preservação da sessão | Consultar música atual após erro | Preservar música em reprodução | Música preservada | Aprovado |
+| T90 | Preservação da biblioteca | Listar após carregamento inválido | Manter três músicas | Três músicas preservadas | Aprovado |
+| T91 | Player vazio | Consultar música atual | Retornar NULL | Retorno confirmado | Aprovado |
+| T92 | Fila vazia | Consultar próxima música | Retornar NULL | Retorno confirmado | Aprovado |
+| T93 | Fila vazia | Tentar reproduzir próxima | Retornar 0 | Retorno confirmado | Aprovado |
+| T94 | Histórico vazio | Tentar retornar | Retornar 0 | Retorno confirmado | Aprovado |
+| T95 | Avanço vazio | Tentar avançar | Retornar 0 | Retorno confirmado | Aprovado |
+| T96 | Argumento inválido | Reproduzir música NULL | Retornar 0 | Retorno confirmado | Aprovado |
+| T97 | Argumento inválido | Enfileirar música NULL | Retornar 0 | Retorno confirmado | Aprovado |
+| T98 | Preservação do estado | Consultar player após operações inválidas | Manter estado vazio | Estado preservado | Aprovado |
+| T99 | Encerramento | Selecionar opção 0 | Finalizar aplicação | Encerramento realizado | Aprovado |
+| T100 | Integração M11 | Executar teste incremental | Satisfazer as asserções | Integração aprovada | Aprovado |
+| T101 | Sanitizadores | Executar teste instrumentado | Concluir sem erros detectados | Aprovação informada pela equipe | Aprovado conforme confirmação |
+
+### 1. Compilação da aplicação integrada
+
+O Makefile principal foi atualizado para incluir todos os módulos necessários ao funcionamento da aplicação.
+
+Comando utilizado:
+
+`make -B all`
+
+A opção `-B` força a recompilação dos arquivos, evitando a utilização de executáveis desatualizados.
+
+Foram utilizadas as seguintes opções de compilação:
+
+`-std=c11 -Wall -Wextra -Wpedantic -g -Iinclude`
+
+Essas opções estabelecem o padrão C11, habilitam avisos do compilador e incluem informações auxiliares para depuração.
+
+**Resultado obtido:** compilação concluída sem erros ou avisos apresentados na execução registrada.
+
+**Status:** Aprovado.
+
+### 2. Teste de inicialização e menu
+
+Comando utilizado no PowerShell:
+
+`.\build\miniplayer.exe`
+
+A aplicação foi iniciada e apresentou o menu com as seguintes funcionalidades:
+
+| Opção | Funcionalidade |
+|---|---|
+| 1 | Cadastrar música |
+| 2 | Listar biblioteca |
+| 3 | Buscar música por ID |
+| 4 | Reproduzir música |
+| 5 | Consultar música atual |
+| 6 | Enfileirar música |
+| 7 | Consultar próxima música |
+| 8 | Reproduzir próxima música |
+| 9 | Retornar à música anterior |
+| 10 | Avançar no histórico |
+| 11 | Salvar biblioteca |
+| 12 | Carregar biblioteca |
+| 0 | Sair |
+
+**Resultado esperado:** inicializar a biblioteca e o player e apresentar as opções disponíveis.
+
+**Resultado obtido:** aplicação iniciada corretamente.
+
+**Status:** Aprovado.
+
+### 3. Teste de cadastro e listagem
+
+Foram cadastradas três músicas utilizando a opção 1 do menu.
+
+| ID | Título | Artista | Duração |
+|---|---|---|---|
+| 1 | Musica A | Avenged sevenfold | 180 segundos |
+| 2 | Purple rain | Prince | 200 segundos |
+| 3 | Consideration | Rihanna | 200 segundos |
+
+Após o cadastro, foi selecionada a opção 2 para listar a biblioteca.
+
+Resultado apresentado:
+
+```
+ID: 1 | Titulo: Musica A | Artista: Avenged sevenfold | Duracao: 180 s
+ID: 2 | Titulo: Purple rain | Artista: Prince | Duracao: 200 s
+ID: 3 | Titulo: Consideration | Artista: Rihanna | Duracao: 200 s
+Total: 3 musica(s).
+```
+
+A listagem foi realizada novamente para verificar que a consulta não modifica a biblioteca.
+
+**Resultado esperado:** apresentar as três músicas na ordem de cadastro, preservando seus dados.
+
+**Resultado obtido:** todos os registros foram apresentados corretamente.
+
+**Status:** Aprovado.
+
+### 4. Teste de integração entre reprodução, histórico e fila
+
+Para facilitar a representação dos estados, foram utilizadas as seguintes identificações:
+
+- A: Musica A.
+- B: Purple rain.
+- C: Consideration.
+
+As pilhas são representadas da base para o topo, enquanto a fila é representada da frente para o final.
+
+| Operação | Histórico | Atual | Avanço | Fila |
+|---|---|---|---|---|
+| Estado inicial | Vazio | Nenhuma | Vazio | Vazia |
+| Reproduzir A | Vazio | A | Vazio | Vazia |
+| Enfileirar B | Vazio | A | Vazio | B |
+| Enfileirar C | Vazio | A | Vazio | B, C |
+| Consultar próxima | Vazio | A | Vazio | B, C |
+| Reproduzir próxima | A | B | Vazio | C |
+| Retornar | Vazio | A | B | C |
+| Consultar próxima | Vazio | A | B | C |
+| Avançar | A | B | Vazio | C |
+| Retornar | Vazio | A | B | C |
+| Reproduzir próxima | A | C | Vazio | Vazia |
+| Tentar avançar | A | C | Vazio | Vazia |
+
+Os estados internos apresentados correspondem ao comportamento esperado dos contratos. A validação manual foi realizada por meio das operações públicas disponibilizadas pelo menu.
+
+Foram verificadas as seguintes propriedades:
+
+- A fila respeita a política FIFO.
+- O histórico e o avanço respeitam a política LIFO.
+- Consultar a próxima música não remove elementos da fila.
+- Retornar à música anterior não consome elementos da fila.
+- Avançar no histórico não modifica a fila.
+- Uma nova reprodução de música diferente invalida o avanço anteriormente disponível.
+- Uma tentativa de avanço sem elementos disponíveis é rejeitada.
+
+**Resultado obtido:** comportamento compatível com os contratos estabelecidos nas missões anteriores.
+
+**Status:** Aprovado.
+
+### 5. Teste de persistência em duas execuções
+
+O objetivo deste teste foi verificar se os dados armazenados na biblioteca poderiam ser recuperados após o encerramento completo da aplicação.
+
+#### Primeira execução
+
+Foram realizadas as seguintes operações:
+
+1. Inicialização do MiniPlayer.
+2. Cadastro de três músicas.
+3. Listagem da biblioteca.
+4. Seleção da opção 11.
+5. Salvamento no arquivo `biblioteca_teste.txt`.
+6. Encerramento pela opção 0.
+
+#### Segunda execução
+
+Foram realizadas as seguintes operações:
+
+1. Inicialização de uma nova instância do MiniPlayer.
+2. Seleção da opção 12.
+3. Carregamento do arquivo `biblioteca_teste.txt`.
+4. Listagem da biblioteca.
+5. Consulta da música atual.
+
+#### Resultados
+
+| Critério | Resultado esperado | Resultado obtido |
+|---|---|---|
+| Quantidade de músicas | Três registros | Três registros |
+| Identificadores | Preservados | Preservados |
+| Títulos | Preservados | Preservados |
+| Artistas | Preservados | Preservados |
+| Durações | Preservadas | Preservadas |
+| Ordem | Igual à original | Igual à original |
+| Música atual | Nenhuma após carregamento | Nenhuma |
+
+O teste demonstrou que a persistência permite recuperar os registros musicais em uma execução posterior.
+
+O estado do player não é armazenado no arquivo, conforme definido na arquitetura do projeto.
+
+**Status:** Aprovado.
+
+### 6. Teste de arquivo inexistente
+
+Com uma biblioteca válida carregada, foi selecionada a opção 12 e informado o seguinte caminho:
+
+`arquivo_inexistente.txt`
+
+**Resultado esperado:**
+
+- Rejeitar o carregamento.
+- Informar o erro ao usuário.
+- Preservar a biblioteca existente.
+- Permitir a continuidade da aplicação.
+
+**Resultado obtido:** o carregamento foi rejeitado e as três músicas permaneceram disponíveis.
+
+**Status:** Aprovado.
+
+### 7. Teste de arquivo inválido
+
+Foi criado um arquivo denominado `biblioteca_invalida.txt`, contendo o seguinte texto:
+
+```
+Este arquivo possui um formato invalido.
+```
+
+O conteúdo não respeita o formato estabelecido na M10:
+
+`id;titulo;artista;duracao`
+
+#### Procedimento
+
+1. Inicializar a aplicação.
+2. Carregar a biblioteca válida.
+3. Reproduzir a música de ID 2, Purple rain.
+4. Selecionar a opção 12.
+5. Informar o caminho `biblioteca_invalida.txt`.
+6. Consultar a música atual.
+7. Listar novamente a biblioteca.
+
+#### Resultado esperado
+
+O carregamento deve falhar sem destruir ou substituir a sessão existente.
+
+A música atual e os três registros musicais devem permanecer disponíveis.
+
+#### Resultado obtido
+
+A aplicação apresentou a mensagem:
+
+```
+Erro ao carregar. Sessao atual preservada.
+```
+
+Após a tentativa de carregamento, a música Purple rain permaneceu selecionada e a biblioteca continuou contendo as três músicas anteriormente cadastradas.
+
+| Verificação | Resultado |
+|---|---|
+| Rejeição do arquivo inválido | Confirmada |
+| Preservação da música atual | Confirmada |
+| Preservação da biblioteca | Confirmada |
+| Preservação da quantidade de músicas | Confirmada |
+| Continuidade da aplicação | Confirmada |
+
+**Status:** Aprovado.
+
+### 8. Teste incremental da M11
+
+**Arquivo:** `missoes/M11/test_m11.c`.
+
+O teste incremental fornecido na missão verifica a integração dos módulos desenvolvidos ao longo do projeto.
+
+Comando utilizado:
+
+`make -B -f missoes/M11/Makefile.incremental test_m11`
+
+Resultado registrado:
+
+```
+M11: integracao aprovada
+```
+
+A aprovação indica que as asserções presentes no teste foram satisfeitas durante a execução.
+
+**Status:** Aprovado.
+
+### 9. Teste próprio de caso limite
+
+Foi desenvolvido um teste adicional para verificar o comportamento de um player recém-criado, sem música atual, histórico, avanço ou músicas enfileiradas.
+
+**Arquivo:** `missoes/M11/test_proprio_m11.c`.
+
+Código implementado:
+
+```c
+#include <stdio.h>
+#include <assert.h>
+#include <stddef.h>
+#include "player.h"
+
+int main(void) {
+    t_player *p = player_criar();
+
+    assert(p != NULL);
+
+    assert(player_atual(p) == NULL);
+    assert(player_proxima(p) == NULL);
+
+    assert(player_proximo(p) == 0);
+    assert(player_anterior(p) == 0);
+    assert(player_avancar(p) == 0);
+
+    assert(player_reproduzir(p, NULL) == 0);
+    assert(player_enfileirar(p, NULL) == 0);
+
+    assert(player_atual(p) == NULL);
+    assert(player_proxima(p) == NULL);
+
+    player_destruir(p);
+
+    printf("M11: teste proprio de caso limite aprovado.\n");
+
+    return 0;
+}
+```
+
+#### Justificativa
+
+As estruturas vazias representam situações importantes para a validação dos contratos dos TADs.
+
+Operações de consulta, remoção e navegação não devem acessar elementos inexistentes nem modificar indevidamente o estado do controlador.
+
+Também é necessário verificar se referências nulas são rejeitadas pelas operações de reprodução e enfileiramento.
+
+#### Compilação
+
+```bash
+gcc -std=c11 -Wall -Wextra -Wpedantic -g -Iinclude missoes/M11/test_proprio_m11.c src/player.c src/pilha.c src/fila.c src/lse.c src/musica.c -o build/test_proprio_m11.exe
+```
+
+#### Execução no PowerShell
+
+```powershell
+.\build\test_proprio_m11.exe
+```
+
+#### Resultado registrado
+
+```
+M11: teste proprio de caso limite aprovado.
+```
+
+Todas as asserções foram satisfeitas durante a execução.
+
+**Status:** Aprovado.
+
+### 10. Testes de regressão
+
+Após a integração final, foram executados os testes gerais e os testes incrementais registrados no Makefile principal.
+
+Comando dos testes gerais:
+
+`make -B test`
+
+Resultado: testes gerais aprovados.
+
+Comando dos testes incrementais:
+
+`make -B test_missoes`
+
+Resultado registrado:
+
+```
+M03: todos os testes passaram.
+M04: todos os testes passaram.
+M05: todos os testes passaram.
+M06: todos os testes passaram.
+M07: todos os testes passaram.
+M08: testes aprovados
+M09: testes aprovados.
+M10: testes passaram
+M11: integracao aprovada
+```
+
+#### Consolidado dos resultados
+
+| Missão | Funcionalidade | Resultado |
+|---|---|---|
+| M01 | Criação e destruição de músicas | Aprovado |
+| M02 | Criação e contratos da LSE | Aprovado em execução incremental anterior |
+| M03 | Inserção no início e percurso | Aprovado |
+| M04 | Inserção no fim, busca e remoção | Aprovado |
+| M05 | Inserção ordenada e estabilidade | Aprovado |
+| M06 | TAD Pilha por composição | Aprovado |
+| M07 | Histórico e navegação | Aprovado |
+| M08 | TAD Fila e otimização da LSE | Aprovado |
+| M09 | Integração da fila ao player | Aprovado |
+| M10 | Persistência da biblioteca | Aprovado |
+| M11 | Integração final | Aprovado |
+
+O alvo agregado contempla as missões M03 a M11.
+
+As missões M01 e M02 também possuem registros de aprovação em execuções anteriores. Os testes gerais incluem verificações dos módulos Música, LSE, Pilha e Fila.
+
+Os resultados indicam que as funcionalidades avaliadas permaneceram operacionais após a integração final.
+
+### 11. Testes com sanitizadores
+
+Foram utilizadas ferramentas de instrumentação destinadas à identificação de problemas relacionados ao gerenciamento de memória e a comportamentos indefinidos da linguagem C.
+
+#### AddressSanitizer — ASan
+
+Permite identificar problemas como:
+
+- Acessos fora dos limites de regiões de memória.
+- Utilização de memória após sua liberação.
+- Liberação duplicada de memória.
+- Acessos inválidos à memória.
+
+#### UndefinedBehaviorSanitizer — UBSan
+
+Permite identificar determinados comportamentos indefinidos, como:
+
+- Operações aritméticas inválidas.
+- Estouro de inteiros com sinal.
+- Acessos desalinhados.
+- Determinadas operações inválidas envolvendo ponteiros.
+
+#### Opções de compilação
+
+```
+-fsanitize=address,undefined
+-fno-omit-frame-pointer
+```
+
+#### Comando previsto no Makefile
+
+`make test_m11_san`
+
+#### Problema encontrado inicialmente
+
+Durante a primeira tentativa de execução, o ambiente MSYS2 UCRT64 apresentou erros de ligação:
+
+```
+cannot find -lasan: No such file or directory
+cannot find -lubsan: No such file or directory
+collect2.exe: error: ld returned 1 exit status
+```
+
+O erro estava relacionado à indisponibilidade das bibliotecas necessárias à compilação instrumentada naquele ambiente.
+
+Essa tentativa não chegou à execução do teste.
+
+#### Resultado final
+
+Posteriormente, a execução do teste com sanitizadores foi concluída com sucesso, conforme a confirmação da equipe.
+
+| Verificação | Resultado |
+|---|---|
+| Primeira tentativa de compilação instrumentada | Erro de ligação |
+| Execução posterior dos sanitizadores | Aprovada conforme confirmação |
+| Validação complementar da integração | Concluída |
+
+A saída detalhada da execução posterior não foi incorporada a este relatório.
+
+A aprovação dos sanitizadores complementa os testes funcionais, mas não garante a inexistência de todos os possíveis problemas de memória ou comportamentos indefinidos.
+
+### 12. Gerenciamento de memória
+
+A aplicação integrada mantém a biblioteca como proprietária das músicas.
+
+O player, a pilha de histórico, a pilha de avanço e a fila utilizam referências emprestadas.
+
+Durante o encerramento da aplicação, a seguinte ordem de destruição é utilizada:
+
+```c
+player_destruir(player);
+lse_destruir(biblioteca, musica_destruir);
+```
+
+Primeiramente, são liberadas as estruturas do player, incluindo as pilhas e a fila.
+
+Posteriormente, são liberados os nós da biblioteca e as músicas armazenadas.
+
+Essa ordem evita que estruturas ainda existentes mantenham referências para músicas já destruídas.
+
+#### Responsabilidades de liberação
+
+| Estrutura | Responsável pela liberação |
+|---|---|
+| Estrutura do player | `player_destruir` |
+| Pilha de histórico | `pilha_destruir` |
+| Pilha de avanço | `pilha_destruir` |
+| Fila de reprodução | `fila_destruir` |
+| Nós da biblioteca | `lse_destruir` |
+| Registros musicais | `musica_destruir` |
+
+A mesma ordem de destruição é utilizada quando uma biblioteca válida substitui a biblioteca anterior durante o carregamento.
+
+### 13. Preservação do estado em situações de falha
+
+O carregamento de uma biblioteca é realizado inicialmente em uma estrutura temporária.
+
+Caso o arquivo seja inválido ou inexistente, a função retorna uma indicação de falha sem substituir a sessão existente.
+
+Caso a criação de um novo player falhe após o carregamento, a biblioteca temporária é destruída e a sessão anterior permanece disponível.
+
+A preservação diante de arquivos inválidos e inexistentes foi verificada experimentalmente.
+
+A preservação diante de falhas de alocação foi analisada por inspeção do código, pois não foram realizados testes específicos de injeção de falhas.
+
+### 14. Ferramentas utilizadas
+
+- Linguagem C.
+- Padrão C11.
+- Compilador GCC.
+- GNU Make.
+- Visual Studio Code.
+- PowerShell.
+- MSYS2.
+- Biblioteca `assert.h`.
+- Biblioteca `stdio.h`.
+- Biblioteca `stdlib.h`.
+- Biblioteca `string.h`.
+- Biblioteca `errno.h`.
+- Biblioteca `limits.h`.
+- AddressSanitizer.
+- UndefinedBehaviorSanitizer.
+- Git e GitHub.
+
+### 15. Limitações da validação
+
+Apesar dos resultados positivos, foram identificadas as seguintes limitações:
+
+- Não foram realizados testes de injeção de falhas de alocação.
+- Não foram simuladas falhas tardias de escrita em arquivos.
+- Não foram realizadas medições experimentais de desempenho.
+- Não foram testadas exaustivamente todas as combinações possíveis de entradas do usuário.
+- A saída detalhada da execução bem-sucedida dos sanitizadores não foi anexada ao relatório.
+- A regressão incremental da M02 possui registro de aprovação anterior, não estando incluída no alvo agregado atual.
+- A reprodução musical é simulada, portanto não foram realizados testes de execução de arquivos de áudio.
+
+Essas limitações não invalidam os resultados obtidos, mas delimitam o alcance da validação realizada.
+
+### 16. Resultado final da M11
+
+| Critério de avaliação | Resultado |
+|---|---|
+| Compilação da aplicação integrada | Aprovado |
+| Inicialização do menu | Aprovado |
+| Cadastro de músicas | Aprovado |
+| Listagem da biblioteca | Aprovado |
+| Busca integrada por identificador | Aprovado |
+| Reprodução simulada | Aprovado |
+| Histórico de reprodução | Aprovado |
+| Avanço no histórico | Aprovado |
+| Fila de reprodução | Aprovado |
+| Política FIFO | Aprovado |
+| Política LIFO | Aprovado nos cenários testados |
+| Independência entre fila e navegação | Aprovado |
+| Persistência em duas execuções | Aprovado |
+| Preservação dos dados | Aprovado |
+| Tratamento de arquivo inexistente | Aprovado |
+| Tratamento de arquivo inválido | Aprovado |
+| Preservação da sessão | Aprovado nos cenários testados |
+| Teste incremental M11 | Aprovado |
+| Teste próprio de caso limite | Aprovado |
+| Testes gerais | Aprovados |
+| Regressão incremental M03 a M11 | Aprovada |
+| Sanitizadores | Aprovados conforme confirmação |
+| Ordem de destruição das estruturas | Verificada no código |
+| Encerramento da aplicação | Aprovado |
+
+### 17. Conclusão
+
+A missão M11 consolidou a integração das funcionalidades desenvolvidas ao longo do projeto MiniPlayer.
+
+A aplicação foi compilada e executada com sucesso, permitindo realizar operações de cadastro, consulta, reprodução simulada, navegação pelo histórico, gerenciamento da fila e persistência da biblioteca.
+
+Os testes manuais demonstraram a compatibilidade entre os módulos e a preservação da sessão diante de tentativas de carregamento de arquivos inválidos ou inexistentes.
+
+O teste incremental da M11 e o teste próprio de caso limite apresentaram resultados positivos. Os testes gerais e de regressão também confirmaram o funcionamento das funcionalidades avaliadas nas missões anteriores.
+
+A utilização de sanitizadores complementou a validação do gerenciamento de memória e dos comportamentos da aplicação.
+
+A implementação mantém os princípios de modularização, encapsulamento, composição de TADs e gerenciamento de memória estabelecidos durante o desenvolvimento incremental.
+
+O desenvolvimento, os testes e a elaboração da documentação foram realizados de forma colaborativa por Luiza dos Santos Costa e Rafaelly Barreto dos Anjos.
+
+**Status final da implementação e dos testes da M11: Aprovados nos cenários executados.**

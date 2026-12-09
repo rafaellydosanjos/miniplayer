@@ -1296,3 +1296,278 @@ Garantias de erro:
 - Carregar, em qualquer erro, fecha o arquivo e destrói a lista parcial com `musica_destruir`. Se a inserção de uma música falhar, ela é destruída antes, porque ainda não pertencia à lista.
 
 Limite conhecido: não é possível guardar título ou artista que contenham `;`.
+
+
+## M11 — Contratos da aplicação integrada
+
+### Objetivo
+
+Na missão M11, os módulos desenvolvidos nas missões anteriores foram integrados em uma aplicação executável, com menu interativo, biblioteca de músicas, reprodução simulada, histórico, avanço, fila de reprodução e persistência.
+
+Os contratos dos TADs desenvolvidos nas missões M01 a M10 permanecem válidos.
+
+Esta seção apresenta os contratos das funções auxiliares implementadas em `src/main.c`, bem como as garantias de funcionamento da aplicação integrada.
+
+### Função `ler_texto`
+
+**Nome e assinatura:**
+
+```c
+static int ler_texto(const char *mensagem, char *texto, int tamanho);
+```
+
+**Pré-condições:**
+
+- O parâmetro `mensagem` deve apontar para uma string válida.
+- O parâmetro `texto` deve apontar para um buffer válido e gravável.
+- O parâmetro `tamanho` deve representar a capacidade disponível no buffer e ser maior que 1.
+
+**Pós-condições:**
+
+- A mensagem de solicitação é apresentada ao usuário.
+- A entrada textual é armazenada no buffer.
+- Os caracteres de quebra de linha são removidos quando presentes.
+- Entradas maiores que a capacidade disponível são rejeitadas.
+- O restante de uma entrada excessivamente longa é descartado.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1`.
+- Falha: retorna `0` quando a leitura não pode ser concluída ou a entrada excede o limite permitido.
+
+**Quem aloca/libera a memória:**
+
+- A função utiliza o buffer fornecido pelo chamador.
+- Não realiza alocação dinâmica nem liberação de memória.
+
+**Invariantes preservadas:**
+
+- Os limites do buffer são respeitados.
+- A função não modifica a biblioteca nem o player.
+- Uma falha de leitura não insere elementos nas estruturas de dados.
+
+**Testes associados:**
+
+- M11 — Entrada de títulos e artistas.
+- M11 — Entrada de caminhos de arquivos.
+- M11 — Utilização do menu interativo.
+
+### Função `ler_inteiro`
+
+**Nome e assinatura:**
+
+```c
+static int ler_inteiro(const char *mensagem, int *valor);
+```
+
+**Pré-condições:**
+
+- O parâmetro `mensagem` deve apontar para uma string válida.
+- O parâmetro `valor` deve apontar para uma variável inteira válida e gravável.
+
+**Pós-condições:**
+
+- A entrada é recebida como texto.
+- A conversão numérica é realizada utilizando `strtol`.
+- São verificadas as condições de erro de conversão e os limites do tipo `int`.
+- Em caso de conversão bem-sucedida, o resultado é armazenado em `valor`.
+- A validação do significado do número, como ID positivo ou opção existente no menu, é responsabilidade da função chamadora.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna `1`.
+- Falha: retorna `0` quando a leitura ou a conversão é rejeitada.
+
+**Quem aloca/libera a memória:**
+
+- Utiliza um buffer local de tamanho fixo.
+- Não realiza alocação dinâmica.
+
+**Invariantes preservadas:**
+
+- O valor armazenado deve estar dentro dos limites do tipo `int`.
+- A função não modifica diretamente as estruturas de dados.
+- A propriedade das músicas permanece inalterada.
+
+**Testes associados:**
+
+- M11 — Seleção de opções do menu.
+- M11 — Cadastro de identificadores e durações.
+- M11 — Busca de músicas por identificador.
+
+### Função `exibir_musica`
+
+**Nome e assinatura:**
+
+```c
+static void exibir_musica(void *carga);
+```
+
+**Pré-condições:**
+
+- O parâmetro pode ser `NULL` ou apontar para uma estrutura `t_musica` válida.
+- Quando não nula, a carga deve ser compatível com o tipo `t_musica`.
+
+**Pós-condições:**
+
+- São apresentados o identificador, o título, o artista e a duração da música.
+- Quando a carga é `NULL`, é apresentada uma mensagem informando a ausência de música.
+- Os dados da música permanecem inalterados.
+
+**Valor de retorno em sucesso/falha:**
+
+- A função não possui valor de retorno (`void`).
+
+**Quem aloca/libera a memória:**
+
+- Não realiza alocação nem liberação de memória.
+- A música permanece sob propriedade da biblioteca.
+
+**Invariantes preservadas:**
+
+- A biblioteca não é modificada.
+- A ordem dos elementos é preservada.
+- O estado do player permanece inalterado.
+- A consulta não transfere a propriedade da música.
+
+**Testes associados:**
+
+- M11 — Listagem da biblioteca.
+- M11 — Consulta da música atual.
+- M11 — Consulta da próxima música.
+- M11 — Listagem após carregamento da biblioteca.
+
+### Função `comparar_id`
+
+**Nome e assinatura:**
+
+```c
+static int comparar_id(const void *carga, const void *chave);
+```
+
+**Pré-condições:**
+
+- O parâmetro `carga` deve apontar para uma estrutura `t_musica` válida.
+- O parâmetro `chave` deve apontar para um valor do tipo `int`.
+- Ambos os ponteiros devem permanecer válidos durante a comparação.
+
+**Pós-condições:**
+
+- O identificador da música é comparado com a chave informada.
+- Nenhum dos argumentos é modificado.
+
+**Valor de retorno em sucesso/falha:**
+
+- Retorna `0` quando os identificadores são iguais.
+- Retorna `-1` quando o identificador da música é menor que a chave.
+- Retorna `1` quando o identificador da música é maior que a chave.
+
+O retorno representa o resultado da comparação, e não uma indicação de sucesso ou falha.
+
+**Quem aloca/libera a memória:**
+
+- Não realiza alocação nem liberação de memória.
+
+**Invariantes preservadas:**
+
+- Os dados das músicas permanecem inalterados.
+- O encadeamento da lista não é modificado.
+- A comparação não altera o estado do player.
+
+**Testes associados:**
+
+- M11 — Localização de músicas cadastradas.
+- M11 — Seleção de músicas para reprodução.
+- M11 — Seleção de músicas para enfileiramento.
+- M04 — Testes de regressão da busca por comparador.
+
+### Função `buscar_musica`
+
+**Nome e assinatura:**
+
+```c
+static t_musica *buscar_musica(const t_lse *biblioteca);
+```
+
+**Pré-condições:**
+
+- A biblioteca deve ser uma lista válida.
+- As cargas armazenadas devem apontar para músicas válidas.
+- O identificador deve ser informado pelo usuário.
+
+**Pós-condições:**
+
+- A biblioteca é consultada por meio de `lse_buscar`.
+- Quando existe uma música correspondente ao identificador, sua referência é retornada.
+- Quando existem identificadores repetidos, é retornada a primeira ocorrência encontrada.
+- Nenhum elemento é removido ou modificado.
+
+**Valor de retorno em sucesso/falha:**
+
+- Sucesso: retorna uma referência válida para a música encontrada.
+- Falha: retorna `NULL` quando a entrada é rejeitada ou a música não é encontrada.
+
+**Quem aloca/libera a memória:**
+
+- Não realiza alocação nem liberação de músicas.
+- A referência retornada é emprestada.
+- A biblioteca continua sendo proprietária da música.
+
+**Invariantes preservadas:**
+
+- O tamanho da biblioteca permanece inalterado.
+- A ordem dos elementos é preservada.
+- Nenhuma música é copiada ou destruída.
+- As invariantes estruturais da LSE permanecem válidas.
+
+**Testes associados:**
+
+- M11 — Busca por identificador.
+- M11 — Reprodução de música cadastrada.
+- M11 — Enfileiramento de música cadastrada.
+
+**Complexidade:** O(n), considerando n músicas na biblioteca.
+
+### Função `cadastrar_musica`
+
+**Nome e assinatura:**
+
+```c
+static void cadastrar_musica(t_lse *biblioteca);
+```
+
+**Pré-condições:**
+
+- A biblioteca deve ser válida.
+- O usuário deve fornecer identificador, título, artista e duração.
+- O identificador e a duração devem ser positivos para o cadastro pelo menu.
+- O título e o artista não devem estar vazios.
+- Deve existir memória disponível para a criação da música e do nó correspondente.
+
+**Pós-condições:**
+
+- Os dados são recebidos e submetidos às validações da aplicação.
+- Uma nova música é criada utilizando `musica_criar`.
+- A música é inserida no final da biblioteca utilizando `lse_inserir_fim`.
+- Em caso de sucesso, o tamanho da biblioteca aumenta em uma unidade.
+- Em caso de falha na criação, nenhuma música é inserida.
+- Em caso de falha na inserção, a música recém-criada é destruída.
+- A biblioteca anterior permanece válida quando a operação falha.
+
+**Valor de retorno em sucesso/falha:**
+
+- A função não possui valor de retorno (`void`).
+- O resultado da operação é comunicado ao usuário por mensagens no terminal.
+
+**Quem aloca/libera a memória:**
+
+- `musica_criar` aloca a estrutura da música.
+- `lse_inserir_fim` aloca o nó correspondente.
+- Após a inserção bem-sucedida, a biblioteca assume a propriedade da música.
+- Caso a inserção falhe, `musica_destruir` libera a música recém-criada.
+- As músicas cadastradas são posteriormente liberadas durante a destruição da biblioteca.
+
+**Invariantes preservadas:**
+
+- O tamanho da biblioteca corresponde à quantidade de nós.
+- A ordem de cadastro é

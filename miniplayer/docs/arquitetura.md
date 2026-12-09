@@ -574,3 +574,515 @@ Carregar lê caractere a caractere, o que permite contar bytes e detectar NUL em
 Propriedade da memória: `biblioteca_carregar` devolve uma lista nova que é dona das músicas. Na aplicação, a nova biblioteca é carregada antes de substituir a antiga. Se a carga falhar, biblioteca e player antigos são preservados. Se tiver sucesso, o novo player é criado antes de descartar o antigo, e o player antigo é destruído antes de liberar as músicas da biblioteca antiga. Ao sair, destrói-se o player antes da biblioteca.
 
 Complexidade: tempo O(n) para n músicas de tamanho limitado. Salvar percorre a lista duas vezes, o que continua O(n). Carregar faz n inserções no fim em O(1). Memória auxiliar O(1) além da lista carregada, porque o buffer de linha tem tamanho fixo.
+
+## M11 — Integração final da aplicação
+
+### Objetivo
+
+A missão M11 tem como objetivo integrar os módulos desenvolvidos ao longo das missões anteriores, consolidando o MiniPlayer como uma aplicação executável, interativa e funcional.
+
+A aplicação permite que o usuário realize operações de cadastro, consulta, reprodução simulada, navegação pelo histórico, gerenciamento da fila de reprodução e persistência da biblioteca por meio de um menu no terminal.
+
+A integração preserva os contratos, as invariantes, o encapsulamento e as responsabilidades de gerenciamento de memória estabelecidos nas missões anteriores.
+
+### Arquitetura final
+
+O arquivo `src/main.c` passou a ser responsável pela integração dos módulos e pela interação com o usuário.
+
+A aplicação utiliza as interfaces públicas dos TADs, sem acessar diretamente suas representações internas.
+
+| Módulo | Responsabilidade |
+|---|---|
+| `main` | Controlar o menu, receber entradas e integrar os módulos. |
+| `miniplayer` | Exibir a apresentação inicial da aplicação. |
+| `musica` | Representar, criar e destruir músicas. |
+| `lse` | Armazenar e organizar os elementos da biblioteca e das estruturas auxiliares. |
+| `pilha` | Implementar o histórico e o avanço de reprodução. |
+| `fila` | Organizar as próximas músicas segundo a política FIFO. |
+| `player` | Controlar a reprodução simulada, a navegação e a fila. |
+| `persistencia` | Salvar e carregar a biblioteca em arquivos textuais. |
+
+### Diagrama de integração dos módulos
+
+```text
+                   USUARIO
+                      |
+                  MENU (main)
+                      |
+        +-------------+-------------+
+        |             |             |
+    Biblioteca      Player     Persistencia
+       (LSE)          |             |
+        |             |             |
+        |      +------+------+      |
+        |      |      |      |      |
+        |  Historico Avanco Fila    |
+        |   (Pilha) (Pilha) (FIFO)  |
+        |      |      |      |      |
+        |      +------+------+      |
+        |             |             |
+        |            LSE            |
+        |                           |
+        +---------- Musica ---------+
+```
+
+O diagrama representa as relações funcionais entre os componentes.
+
+A biblioteca é responsável pelo armazenamento e pela propriedade das músicas. O player utiliza referências para essas músicas, enquanto o módulo de persistência permite salvar e reconstruir a biblioteca.
+
+As pilhas e a fila utilizam a LSE por composição, preservando o encapsulamento das estruturas internas.
+
+### Organização da aplicação principal
+
+A aplicação principal foi organizada em funções auxiliares para evitar a concentração de todas as responsabilidades na função `main`.
+
+| Função | Responsabilidade |
+|---|---|
+| `ler_texto` | Realizar a leitura de entradas textuais. |
+| `ler_inteiro` | Converter e validar entradas numéricas. |
+| `exibir_musica` | Apresentar os dados de uma música. |
+| `comparar_id` | Comparar músicas pelo identificador. |
+| `buscar_musica` | Localizar uma música na biblioteca. |
+| `cadastrar_musica` | Receber os dados, criar e inserir uma música. |
+| `salvar_biblioteca` | Solicitar o caminho do arquivo e executar o salvamento. |
+| `carregar_biblioteca` | Carregar uma nova biblioteca e substituir a sessão de maneira segura. |
+| `exibir_menu` | Apresentar as opções disponíveis. |
+| `main` | Inicializar, controlar e finalizar a aplicação. |
+
+Essa divisão facilita a manutenção, a leitura do código e a identificação de responsabilidades.
+
+### Fluxo de execução
+
+A aplicação segue o seguinte fluxo:
+
+1. Exibir a apresentação inicial do MiniPlayer.
+2. Criar a biblioteca de músicas.
+3. Criar o player.
+4. Verificar se as estruturas foram inicializadas corretamente.
+5. Exibir o menu de opções.
+6. Receber a opção selecionada pelo usuário.
+7. Executar a operação correspondente.
+8. Retornar ao menu enquanto o usuário não solicitar o encerramento.
+9. Destruir o player.
+10. Destruir a biblioteca e suas músicas.
+11. Encerrar a aplicação.
+
+Em caso de falha durante a inicialização, os recursos anteriormente alocados são liberados antes do encerramento.
+
+### Menu interativo
+
+A aplicação disponibiliza as seguintes operações:
+
+| Opção | Funcionalidade |
+|---|---|
+| 1 | Cadastrar música. |
+| 2 | Listar músicas da biblioteca. |
+| 3 | Buscar música por ID. |
+| 4 | Reproduzir música. |
+| 5 | Consultar música atual. |
+| 6 | Adicionar música à fila. |
+| 7 | Consultar próxima música da fila. |
+| 8 | Reproduzir próxima música da fila. |
+| 9 | Retornar à música anterior. |
+| 10 | Avançar no histórico. |
+| 11 | Salvar biblioteca. |
+| 12 | Carregar biblioteca. |
+| 0 | Encerrar a aplicação. |
+
+O menu utiliza as operações públicas dos módulos desenvolvidos anteriormente.
+
+A reprodução é simulada, não envolvendo a execução de arquivos de áudio reais.
+
+### Integração da biblioteca
+
+A biblioteca de músicas é representada por uma instância de `t_lse`.
+
+Durante o cadastro, os dados são recebidos pela aplicação e utilizados na criação de uma estrutura `t_musica`.
+
+Após a criação, a música é inserida no final da biblioteca utilizando `lse_inserir_fim`.
+
+Caso a inserção falhe, a música recém-criada é destruída, evitando que a memória alocada permaneça sem proprietário.
+
+A listagem utiliza `lse_percorrer`, com uma função de visita responsável por apresentar os dados de cada música.
+
+A busca utiliza `lse_buscar`, com uma função comparadora baseada no identificador.
+
+A aplicação permite armazenar músicas com identificadores repetidos. Entretanto, a busca por ID retorna a primeira ocorrência encontrada na biblioteca.
+
+### Integração do player
+
+O player mantém quatro componentes privados:
+
+- Referência para a música atual.
+- Pilha de histórico.
+- Pilha de avanço.
+- Fila de reprodução.
+
+As operações disponibilizadas pelo menu reutilizam as funções implementadas nas missões M07 e M09.
+
+A reprodução direta utiliza `player_reproduzir`.
+
+A navegação utiliza `player_anterior` e `player_avancar`.
+
+O gerenciamento da fila utiliza `player_enfileirar`, `player_proxima` e `player_proximo`.
+
+A consulta da música atual utiliza `player_atual`.
+
+A aplicação não modifica diretamente as estruturas internas do player, preservando seu encapsulamento.
+
+### Independência entre fila e histórico
+
+A fila de reprodução e as pilhas de navegação possuem responsabilidades distintas.
+
+A fila determina quais músicas serão reproduzidas posteriormente, seguindo a política FIFO.
+
+O histórico registra músicas reproduzidas anteriormente, seguindo a política LIFO.
+
+A pilha de avanço permite retornar a músicas que foram deixadas durante a navegação pelo histórico.
+
+Consultar a próxima música não altera a fila.
+
+Retornar ou avançar no histórico não consome músicas da fila.
+
+Uma nova reprodução pode limpar a pilha de avanço, conforme as regras estabelecidas nas missões anteriores.
+
+### Exemplo de integração
+
+Considere três músicas A, B e C cadastradas na biblioteca.
+
+As pilhas são representadas da base para o topo, e a fila é representada da frente para o final.
+
+| Operação | Histórico | Atual | Avanço | Fila |
+|---|---|---|---|---|
+| Estado inicial | Vazio | Nenhuma | Vazio | Vazia |
+| Reproduzir A | Vazio | A | Vazio | Vazia |
+| Enfileirar B | Vazio | A | Vazio | B |
+| Enfileirar C | Vazio | A | Vazio | B, C |
+| Consultar próxima | Vazio | A | Vazio | B, C |
+| Reproduzir próxima | A | B | Vazio | C |
+| Retornar | Vazio | A | B | C |
+| Avançar | A | B | Vazio | C |
+| Retornar | Vazio | A | B | C |
+| Reproduzir próxima | A | C | Vazio | Vazia |
+| Tentar avançar | A | C | Vazio | Vazia |
+
+Na última operação, o avanço não é realizado porque a reprodução de C eliminou o avanço anteriormente disponível.
+
+Esse cenário demonstra a integração entre a biblioteca, o histórico, a pilha de avanço e a fila de reprodução.
+
+### Persistência da biblioteca
+
+A integração da persistência reutiliza as funções desenvolvidas na M10:
+
+```c
+int biblioteca_salvar(const t_lse *biblioteca,
+                      const char *caminho);
+
+t_lse *biblioteca_carregar(const char *caminho);
+```
+
+A opção de salvamento permite armazenar os dados das músicas em um arquivo textual.
+
+São preservados:
+
+- Identificador.
+- Título.
+- Artista.
+- Duração.
+- Ordem das músicas na biblioteca.
+
+O estado do player não é persistido.
+
+A música atual, o histórico, a pilha de avanço e a fila são reinicializados após um carregamento bem-sucedido.
+
+### Carregamento seguro da biblioteca
+
+Uma decisão importante da arquitetura foi evitar a destruição da sessão atual antes da confirmação de que a nova biblioteca foi carregada corretamente.
+
+O procedimento de carregamento segue as seguintes etapas:
+
+1. Solicitar o caminho do arquivo.
+2. Tentar carregar uma nova biblioteca.
+3. Verificar se o carregamento foi bem-sucedido.
+4. Criar uma nova instância do player.
+5. Verificar se o novo player foi criado corretamente.
+6. Destruir o player antigo.
+7. Destruir a biblioteca antiga e suas músicas.
+8. Substituir as referências pelas novas estruturas.
+9. Informar o sucesso da operação.
+
+Caso o arquivo seja inexistente, inválido ou apresente erro de leitura, a função de carregamento retorna uma indicação de falha.
+
+Nesse caso, a biblioteca e o player existentes permanecem inalterados.
+
+Caso a nova biblioteca seja criada, mas a criação do novo player falhe, a nova biblioteca é destruída e a sessão anterior permanece válida.
+
+Essa estratégia evita a perda dos dados da sessão durante tentativas de carregamento malsucedidas.
+
+### Fluxo do carregamento
+
+```text
+          Solicitar arquivo
+                  |
+          Carregar biblioteca
+                  |
+         Carregamento valido?
+            /           \
+          Nao           Sim
+           |             |
+       Preservar     Criar novo
+        sessao         player
+           |             |
+           |       Criacao valida?
+           |         /        \
+           |       Nao        Sim
+           |        |          |
+           |    Destruir    Destruir
+           |    nova lista  player antigo
+           |        |          |
+           |    Preservar   Destruir
+           |     sessao     biblioteca antiga
+           |        |          |
+           |        |       Instalar nova
+           |        |          sessao
+           |        |          |
+           +--------+----------+
+                    |
+              Retornar ao menu
+```
+
+### Propriedade e gerenciamento de memória
+
+A arquitetura mantém a separação entre estruturas proprietárias e referências emprestadas.
+
+| Componente | Propriedade |
+|---|---|
+| Biblioteca | Possui os nós da lista e as músicas armazenadas. |
+| Player | Possui sua estrutura de controle, suas pilhas e sua fila. |
+| Histórico | Possui seus nós, mas apenas referencia músicas. |
+| Avanço | Possui seus nós, mas apenas referencia músicas. |
+| Fila | Possui seus nós, mas apenas referencia músicas. |
+| Música atual | Referência emprestada de uma música da biblioteca. |
+
+As músicas não são copiadas durante a reprodução ou o enfileiramento.
+
+Uma mesma música pode ser referenciada simultaneamente pelo player, pela fila e pelas estruturas de navegação.
+
+Por esse motivo, a ordem de destruição é fundamental.
+
+```c
+player_destruir(player);
+lse_destruir(biblioteca, musica_destruir);
+```
+
+Primeiramente, são destruídas as estruturas que armazenam referências emprestadas.
+
+Posteriormente, são destruídas as músicas pertencentes à biblioteca.
+
+Essa ordem evita que o player permaneça com referências para músicas cuja memória já foi liberada.
+
+A aplicação não disponibiliza uma operação de exclusão individual de músicas, evitando a necessidade de remover referências específicas de todas as estruturas de reprodução.
+
+### Tratamento de entradas e situações inválidas
+
+A aplicação utiliza funções auxiliares para leitura e tratamento das entradas fornecidas pelo usuário.
+
+São consideradas situações como:
+
+- Opções de menu inválidas.
+- Entradas numéricas incompatíveis com o tipo inteiro.
+- Valores numéricos fora dos limites do tipo `int`.
+- Identificadores não positivos durante o cadastro.
+- Durações não positivas durante o cadastro.
+- Títulos e artistas vazios.
+- Entradas textuais maiores que os buffers disponíveis.
+- Busca por identificadores inexistentes.
+- Consulta de música atual inexistente.
+- Tentativa de reprodução com fila vazia.
+- Tentativa de retorno sem histórico.
+- Tentativa de avanço sem músicas disponíveis.
+- Tentativa de carregamento de arquivo inexistente.
+- Tentativa de carregamento de arquivo inválido.
+
+O objetivo é impedir que operações inválidas comprometam as estruturas de dados ou provoquem alterações indevidas na sessão.
+
+### Invariantes da aplicação integrada
+
+A integração final deve preservar as seguintes propriedades:
+
+- A biblioteca e o player são inicializados antes da execução do menu.
+- Cada música cadastrada pertence à biblioteca.
+- O player não assume a propriedade das músicas.
+- As referências armazenadas no player devem permanecer válidas.
+- O histórico e o avanço seguem a política LIFO.
+- A fila de reprodução segue a política FIFO.
+- A consulta à próxima música não modifica a fila.
+- A navegação pelo histórico não consome elementos da fila.
+- Uma música enfileirada somente é removida após reprodução bem-sucedida.
+- O carregamento malsucedido preserva a sessão existente.
+- O carregamento bem-sucedido reinicializa o player.
+- O player é destruído antes da biblioteca.
+- As invariantes estruturais da LSE permanecem preservadas.
+- Os módulos utilizam as interfaces públicas dos TADs.
+
+### Complexidade das operações
+
+| Operação | Complexidade de tempo |
+|---|---|
+| Cadastrar música | O(1) |
+| Listar biblioteca | O(n) |
+| Buscar música por ID | O(n) |
+| Consultar música atual | O(1) |
+| Reproduzir música já localizada | O(k + 1) |
+| Buscar e reproduzir música por ID | O(n + k + 1) |
+| Enfileirar música já localizada | O(1) |
+| Buscar e enfileirar música por ID | O(n) |
+| Consultar próxima música | O(1) |
+| Reproduzir próxima música | O(k + 1) |
+| Retornar à música anterior | O(1) |
+| Avançar no histórico | O(1) |
+| Salvar biblioteca | O(n + 1) |
+| Carregar nova biblioteca | O(m + 1) |
+| Substituir sessão após carregamento | O(m + n + h + k + f + 1) |
+| Destruir player | O(h + k + f + 1) |
+| Destruir biblioteca | O(n + 1) |
+| Encerrar aplicação | O(n + h + k + f + 1) |
+
+Onde:
+
+- `n` representa a quantidade de músicas da biblioteca atual.
+- `m` representa a quantidade de músicas da biblioteca carregada.
+- `h` representa a quantidade de elementos no histórico.
+- `k` representa a quantidade de elementos na pilha de avanço.
+- `f` representa a quantidade de elementos na fila.
+
+As complexidades consideram registros musicais de tamanho limitado e desconsideram o tempo de interação humana com o terminal.
+
+A inserção no final da biblioteca apresenta complexidade O(1) devido à otimização do ponteiro `fim`, implementada na M08.
+
+A reprodução pode apresentar complexidade O(k + 1), pois uma nova reprodução pode exigir o esvaziamento da pilha de avanço.
+
+O carregamento seguro pode manter temporariamente duas bibliotecas em memória, pois a nova biblioteca precisa ser validada antes da destruição da anterior.
+
+### Atualização do Makefile
+
+O Makefile principal foi atualizado para incluir todos os módulos necessários à compilação da aplicação integrada.
+
+Os arquivos utilizados são:
+
+- `src/main.c`
+- `src/miniplayer.c`
+- `src/musica.c`
+- `src/lse.c`
+- `src/pilha.c`
+- `src/fila.c`
+- `src/player.c`
+- `src/persistencia.c`
+
+A compilação utiliza o padrão C11 e as opções de verificação:
+
+```text
+-std=c11 -Wall -Wextra -Wpedantic -g -Iinclude
+```
+
+A integração permite gerar o executável principal utilizando:
+
+```bash
+make -B all
+```
+
+Os testes das missões anteriores permanecem disponíveis, permitindo verificar a compatibilidade da aplicação integrada com os módulos desenvolvidos anteriormente.
+
+### Validação da arquitetura
+
+A arquitetura integrada foi validada por meio de testes manuais e automatizados.
+
+Foram verificadas as seguintes situações:
+
+- Inicialização da aplicação.
+- Cadastro e listagem de três músicas.
+- Reprodução direta.
+- Enfileiramento de músicas.
+- Consulta da próxima música sem remoção.
+- Consumo da fila segundo a política FIFO.
+- Retorno à música anterior.
+- Avanço no histórico.
+- Limpeza da pilha de avanço após uma nova reprodução.
+- Salvamento da biblioteca.
+- Carregamento em uma segunda execução.
+- Preservação dos dados e da ordem das músicas.
+- Reinicialização do player após carregamento.
+- Preservação da biblioteca diante de arquivo inexistente.
+- Preservação da biblioteca e da música atual diante de arquivo inválido.
+- Encerramento da aplicação.
+
+Também foram executados os testes unitários, os testes incrementais e o teste de integração da M11.
+
+Os testes convencionais executados foram aprovados.
+
+### Teste próprio de caso limite
+
+Foi desenvolvido o arquivo:
+
+`missoes/M11/test_proprio_m11.c`
+
+O teste verifica o comportamento de um player recém-criado, sem música atual, histórico, avanço ou músicas enfileiradas.
+
+Foram verificadas as seguintes operações:
+
+- Consulta da música atual.
+- Consulta da próxima música.
+- Tentativa de reprodução da próxima música.
+- Tentativa de retorno.
+- Tentativa de avanço.
+- Tentativa de reprodução de referência nula.
+- Tentativa de enfileiramento de referência nula.
+- Preservação do estado após operações inválidas.
+- Destruição do player.
+
+O teste foi compilado e executado com sucesso.
+
+### Verificação com sanitizadores
+
+A validação da M11 inclui a utilização das ferramentas AddressSanitizer (ASan) e UndefinedBehaviorSanitizer (UBSan).
+
+Essas ferramentas auxiliam na identificação de problemas relacionados ao acesso à memória e a comportamentos indefinidos da linguagem C.
+
+A execução foi realizada por meio do alvo:
+
+```bash
+make test_m11_san
+```
+
+Inicialmente, houve uma dificuldade de compilação no ambiente Windows com MSYS2 UCRT64, relacionada à indisponibilidade das bibliotecas dos sanitizadores.
+
+Posteriormente, a execução foi concluída com sucesso, conforme a confirmação da equipe.
+
+A aprovação dos sanitizadores complementa os testes funcionais, mas não constitui uma garantia absoluta de ausência de erros em todos os cenários possíveis.
+
+### Limitações da implementação
+
+- A reprodução de músicas é simulada.
+- A interação ocorre por meio do terminal.
+- A persistência armazena somente a biblioteca.
+- O estado do player não é recuperado após o encerramento.
+- Não existe exclusão individual de músicas pelo menu.
+- A busca por identificadores repetidos retorna a primeira ocorrência.
+- O módulo de persistência utiliza processamento sequencial.
+- O cadastro pelo menu exige identificadores e durações positivos, enquanto o formato de persistência admite identificadores negativos e durações iguais a zero, conforme os contratos da M10.
+
+Essas limitações delimitam o funcionamento da aplicação e não impedem a utilização das funcionalidades integradas.
+
+### Considerações finais da M11
+
+A missão M11 consolidou a integração das estruturas de dados desenvolvidas ao longo do projeto MiniPlayer.
+
+A aplicação demonstra a utilização prática de listas simplesmente encadeadas, pilhas, filas, tipos abstratos de dados, modularização, ponteiros, alocação dinâmica e persistência de dados.
+
+A separação de responsabilidades entre os módulos permite reutilizar as implementações anteriores sem comprometer o encapsulamento.
+
+A definição da propriedade das músicas e da ordem de destruição das estruturas contribui para a segurança do gerenciamento de memória.
+
+O carregamento seguro da biblioteca permite preservar a sessão diante de falhas, enquanto os testes manuais e automatizados contribuem para a validação do comportamento da aplicação.
+
+O desenvolvimento, a integração, a documentação e a validação foram realizados de forma colaborativa pela dupla, consolidando os conhecimentos adquiridos na disciplina de Algoritmos e Estruturas de Dados I.
