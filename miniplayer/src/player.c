@@ -102,9 +102,13 @@ t_musica *player_atual(const t_player *p) {
 
 void player_destruir(t_player *p) {
     if (p == NULL) return;
-    pilha_destruir(p->historico, NULL);  /* callback NULL: nunca libera as musicas */
+
+    pilha_destruir(p->historico, NULL);
     pilha_destruir(p->avanco, NULL);
+    fila_destruir(p->fila, NULL);
+
     free(p);
+
 }
 int player_enfileirar(t_player *p, t_musica *m) {
     if (p == NULL || m == NULL) return 0;

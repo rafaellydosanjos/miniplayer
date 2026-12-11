@@ -21,13 +21,32 @@ struct lse {
 /* ---------- M02 ---------- */
 
 t_lse *lse_criar(void) {
-    t_lse *l = malloc(sizeof(struct lse));
-    if (l == NULL) return NULL;
+
+    // Aloca memória para a estrutura de controle.
+    t_lse *l = malloc(sizeof(t_lse));
+
+    // Verifica se foi possível alocar memória.
+    if (l == NULL) {
+        return NULL;
+    }
+
+    // Inicializa o ponteiro de início, indica que 
+    //nao existe primeiro nó
     l->inicio = NULL;
-    l->fim = NULL;                 /* M08 */
+    l->fim = NULL;
+
+    // Inicializa a quantidade de elementos.
     l->tamanho = 0;
+
+    // Retorna o endereço da lista.
     return l;
 }
+/*t_lse controla a lista
+t_elem representa cada nó
+
+*/
+
+
 
 /* ---------- M03 ---------- */
 
@@ -140,10 +159,11 @@ void *lse_remover(t_lse *l, const void *ch, t_comparador cmp) {
 /* ---------- M05: Insercao ordenada ---------- */
 
 int lse_inserir_ordenado(t_lse *l, void *c, t_comparador cmp) {
+  // Valida a lista e o comparador.
     if (l == NULL || cmp == NULL) {
         return 0;
     }
-
+   // Aloca um novo nó.
     t_elem *novo = malloc(sizeof(t_elem));
 
     if (novo == NULL) {

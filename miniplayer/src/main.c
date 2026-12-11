@@ -51,6 +51,10 @@ static int ler_inteiro(const char *mensagem, int *valor) {
 
     errno = 0;
     numero = strtol(texto, &fim, 10);
+    if (fim == texto) {
+    printf("Numero invalido.\n");
+    return 0;
+}
 
     while (*fim == ' ' || *fim == '\t') {
         fim++;

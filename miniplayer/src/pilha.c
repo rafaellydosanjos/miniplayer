@@ -10,15 +10,15 @@ struct pilha {
 
 /* Criar uma pilha */
 t_pilha *pilha_criar(void) {
-
+    // Aloca a estrutura da pilha.
     t_pilha *p = malloc(sizeof(t_pilha));
 
     if (p == NULL) {
         return NULL;
     }
-
+     // Cria a lista interna.
     p->lista = lse_criar();
-
+     // Trata uma possível falha parcial.
     if (p->lista == NULL) {
         free(p);
         return NULL;
@@ -33,7 +33,7 @@ int pilha_empilhar(t_pilha *p, void *c) {
     if (p == NULL) {
         return 0;
     }
-
+ // Insere no início da lista.
     return lse_inserir_inicio(p->lista, c);
 }
 
@@ -43,7 +43,7 @@ void *pilha_desempilhar(t_pilha *p) {
     if (p == NULL) {
         return NULL;
     }
-
+// Remove o primeiro nó e devolve a carga.
     return lse_remover_inicio(p->lista);
 }
 
@@ -53,7 +53,7 @@ void *pilha_topo(const t_pilha *p) {
     if (p == NULL) {
         return NULL;
     }
-
+// Consulta o primeiro elemento sem remover.
     return lse_primeiro(p->lista);
 }
 
@@ -65,6 +65,6 @@ void pilha_destruir(t_pilha *p, void (*d)(void *)) {
     }
 
     lse_destruir(p->lista, d);
-
+    // Destrói a estrutura da pilha.
     free(p);
 }
